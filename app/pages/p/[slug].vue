@@ -51,7 +51,9 @@ const sheetHeight = computed(() => {
 const photoIndex = ref<number | null>(null)
 const isMobile = ref(false)
 
-const points = computed(() => post.value?.points ?? [])
+const points = computed(() => (post.value?.points ?? []).map(point => ({
+  ...point, expenses: [...point.expenses, ...(point.ledger_expenses ?? [])],
+})))
 
 /**
  * 날짜 층 — 포인트를 촬영 날짜로 나눈다 (shared/utils/days.ts).

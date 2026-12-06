@@ -7,6 +7,7 @@ export interface PhotoSnapshot {
   post: PostRow
   points: PointRow[]
   photos: PhotoRow[]
+  linkedLedgerPoints?: number[]
 }
 
 export class PhotoAiError extends Error {
@@ -55,7 +56,7 @@ export function trustedPosition(photo: Pick<PhotoRow, 'lat' | 'lng'>) {
 
 /** Unknown positions stay in their existing groups; no invented GPS or place name. */
 export function protectedIds(snapshot: PhotoSnapshot, requested: number[], mode: PhotoAiMode = 'organize') {
-  const locked = new Set(requested)
+  const locked = new Set([...requested, ...(snapshot.linkedLedgerPoints ?? [])])
   for (const p of snapshot.points) {
     const manual = mode === 'enrich' ? Boolean(p.body?.trim() || p.tags !== '[]' || p.links !== '[]' || p.expenses !== '[]') : hasManualContent(p)
     if (manual || snapshot.photos.some(ph => ph.point_id === p.id && !trustedPosition(ph))) locked.add(p.id)

@@ -13,24 +13,27 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@internationalized/date": "^3.12.3",
-    "better-sqlite3": "^13.0.3",
+    "@iconify-icons/material-symbols": "2.0.12",
+    "@iconify/vue": "^5.0.6",
+    "@internationalized/date": "^3.12.4",
+    "@junjak-personal/design-system-vue": "0.7.0-alpha.0",
+    "better-sqlite3": "^13.2.0",
     "exifr": "^7.1.3",
-    "mapbox-gl": "^3.29.0",
-    "nuxt": "^4.5.2",
-    "nuxt-auth-utils": "^0.5.30",
-    "reka-ui": "^2.10.3",
-    "swiper": "^14.1.0",
-    "vue": "^3.5.41",
-    "vue-router": "^5.2.0"
+    "mapbox-gl": "^3.36.1",
+    "nuxt": "^4.7.1",
+    "nuxt-auth-utils": "^0.6.2",
+    "reka-ui": "^2.12.0",
+    "swiper": "^14.5.0",
+    "vue": "^3.5.47",
+    "vue-router": "^5.6.1"
   },
   "devDependencies": {
-    "@adonisjs/hash": "9.1.1",
-    "@playwright/test": "^1.63.0",
-    "@types/better-sqlite3": "^7.6.13",
+    "@adonisjs/hash": "10.1.1",
+    "@playwright/test": "^1.65.2",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/geojson": "^7946.0.16",
-    "typescript": "^5.9.2",
-    "vitest": "^5.0.2",
-    "vue-tsc": "^3.1.1"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.0"
   }
 }

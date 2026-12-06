@@ -62,7 +62,7 @@ pnpm dev            # .env.local 을 읽는다 · http://localhost:4600
 |---|---|
 | `NUXT_PUBLIC_MAPBOX_TOKEN` | `pk.` 토큰. 번들에 실리므로 URL 제한을 건다 |
 | `NUXT_PUBLIC_MAPBOX_STYLE` | Studio 커스텀 스타일 |
-| `NUXT_SESSION_PASSWORD` | 세션 쿠키 서명 키 (32자 이상) |
+| `NUXT_APP_SECRET` | 세션 쿠키 서명 키 (32자 이상) |
 | `NUXT_ADMIN_PASSWORD_HASH` | 편집 비밀번호 scrypt 해시 — 평문 금지 |
 | `NUXT_DATA_DIR` | SQLite·사진 디렉토리 |
 

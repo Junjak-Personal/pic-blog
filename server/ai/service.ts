@@ -55,7 +55,10 @@ export function loadSnapshot(db: Database.Database, slug: string): PhotoSnapshot
   if (!post) fail(404, '기록을 찾을 수 없습니다')
   const points = db.prepare<[number], PointRow>('SELECT * FROM point WHERE post_id = ? ORDER BY id').all(post.id)
   const photos = db.prepare<[number], PhotoRow>('SELECT ph.* FROM photo ph JOIN point pt ON pt.id = ph.point_id WHERE pt.post_id = ? ORDER BY ph.id').all(post.id)
-  return { post, points, photos }
+  const linked = db.prepare<[number], { point_id: number }>(
+    'SELECT DISTINCT point_id FROM ledger_entry WHERE post_id=? AND point_id IS NOT NULL ORDER BY point_id'
+  ).all(post.id)
+  return linked.length ? { post, points, photos, linkedLedgerPoints: linked.map(r => r.point_id) } : { post, points, photos }
 }
 
 function publicProposal(row: RequestRow): PhotoAiProposal {

@@ -1179,6 +1179,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
       <!-- 2단계 — 사진 전체를 포인트별 그룹으로 -->
       <div v-else-if="step === 'points'" class="boardpane">
         <div class="ai-entry">
+          <NuxtLink class="btn outline" :to="`/editor/ledger/${slug}`" data-testid="editor-ledger-open">여행 가계부</NuxtLink>
           <span v-if="changes > 0" class="mono">AI 정리 전에 변경 내용을 저장해 주세요.</span>
           <button type="button" class="btn outline" data-testid="editor-ai-open" :disabled="changes > 0 || saving || reclustering" @click="navigateTo(`/editor/organize/${slug}`)">AI로 포인트 정리</button>
         </div>
@@ -1344,6 +1345,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
                 />
               </div>
 
+              <NuxtLink v-if="activePoint" class="btn outline" :to="{path: `/editor/ledger/${slug}`, query: { point: activePoint.id }}" data-testid="editor-ledger-point">이 장소에 가계부 소비 연결</NuxtLink>
               <!--
                 기타 정보 — 콘텐츠 아래. 공개 화면에서는 포인트 상세(데스크탑 우측 칸 ·
                 모바일 ⓘ 판)에 같은 것이 뜬다 (PointExtras.vue).

@@ -22,7 +22,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nuxt.config.ts tsconfig.jso
 # pnpm 버전은 package.json 의 packageManager 하나가 정한다 (로컬 corepack · CI 와 같은 값).
 # 여기에 숫자를 따로 적으면 셋이 다시 어긋난다.
 RUN npm i -g "$(node -p "require('./package.json').packageManager")"
-RUN pnpm install --frozen-lockfile
+# CI와 수동 배포가 빌드 전에 node scripts/cache-docker-packages.mjs를 실행한다.
+# 캐시에는 패키지 내용만 들어간다. 레지스트리 토큰은 호스트에서만 사용한다.
+COPY .docker-pnpm-store/ /opt/pnpm-store/
+RUN pnpm install --store-dir /opt/pnpm-store --prefer-offline --frozen-lockfile
 
 COPY . .
 RUN pnpm build

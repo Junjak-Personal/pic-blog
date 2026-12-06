@@ -1,7 +1,7 @@
 import type { PhotoRow, PointRow, PostDetail, PostRow, PostSummary } from '#shared/types/db'
 import { orderedRoutePhotos, routeKm } from '#shared/utils/geo'
 import { parseTags } from '#shared/utils/format'
-import { parseExpenses, parseLinks } from '#shared/utils/extras'
+import { type PointExpense, parseExpenses, parseLinks } from '#shared/utils/extras'
 import { parseDaySettings } from '#shared/utils/trip-day'
 
 const PHOTO_URL = '/photos/'
@@ -166,6 +166,16 @@ export function getPost(slug: string, includePrivate: boolean): PostDetail | nul
     .prepare<[number], PointRow>(`SELECT * FROM point WHERE post_id = ? ORDER BY order_index`)
     .all(post.id)
 
+  const ledger = db.prepare<[number], PointExpense & { point_id: number }>(
+    'SELECT point_id,item,amount,currency FROM ledger_entry WHERE post_id=? AND point_id IS NOT NULL ORDER BY spent_at,id'
+  ).all(post.id)
+  const linked = new Map<number, PointExpense[]>()
+  for (const { point_id, ...expense } of ledger) {
+    const items = linked.get(point_id) ?? []
+    items.push(expense)
+    linked.set(point_id, items)
+  }
+
   const photoStmt = db.prepare<[number], PhotoRow>(
     `SELECT * FROM photo WHERE point_id = ? ORDER BY order_index`,
   )
@@ -177,6 +187,7 @@ export function getPost(slug: string, includePrivate: boolean): PostDetail | nul
       tags: parseTags(tags),
       links: parseLinks(links),
       expenses: parseExpenses(expenses),
+      ledger_expenses: linked.get(pt.id) ?? [],
       photos: photoStmt.all(pt.id).map(({ point_id: _pointId, ...ph }) => photoUrls({ ...ph, point_id: pt.id })),
     })),
   }

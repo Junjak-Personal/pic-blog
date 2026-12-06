@@ -35,7 +35,7 @@ export default defineConfig({
       HOST: 'localhost',
       NUXT_DATA_DIR: `${OUT}/data`,
       // 테스트 전용 값이다 — 운영 비밀이 아니다
-      NUXT_SESSION_PASSWORD: 'e2e-only-session-password-not-a-secret',
+      NUXT_APP_SECRET: 'e2e-only-session-password-not-a-secret',
       NUXT_ADMIN_PASSWORD_HASH: EDITOR_PASSWORD_HASH,
     },
   },

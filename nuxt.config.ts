@@ -61,7 +61,6 @@ export default defineNuxtConfig({
     ai: { apiKey: '', model: 'claude-sonnet-5-5', dailyRequestLimit: 20 },
     session: {
       name: 'pic-blog-session',
-      password: '',
       /*
        * 🔴 이 값이 없으면 쿠키에 Expires 가 안 붙어 «브라우저 세션 쿠키»가 된다.
        *    봉인 자체는 ttl 0(무기한)이라 서버는 멀쩡하다고 보는 토큰을 브라우저가

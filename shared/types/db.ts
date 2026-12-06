@@ -61,6 +61,7 @@ export interface Photo extends Omit<PhotoRow, 'point_id'> {}
 export interface Point extends Omit<PointRow, 'tags' | 'post_id' | 'links' | 'expenses'> {
   tags: string[]
   links: PointLink[]
+  ledger_expenses?: PointExpense[]
   expenses: PointExpense[]
   photos: Photo[]
 }

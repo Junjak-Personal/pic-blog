@@ -30,3 +30,5 @@ _docs
 Dockerfile
 .dockerignore
 docker-compose.yml
+
+.npmrc

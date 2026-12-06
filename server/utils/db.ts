@@ -66,6 +66,20 @@ CREATE TABLE IF NOT EXISTS photo (
   order_index  INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS ledger_trip (
+  post_id INTEGER PRIMARY KEY REFERENCES post(id) ON DELETE CASCADE,
+  start_date TEXT NOT NULL, end_date TEXT NOT NULL, currency TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ledger_entry (
+  id TEXT PRIMARY KEY NOT NULL,
+  post_id INTEGER NOT NULL REFERENCES post(id) ON DELETE CASCADE,
+  spent_at TEXT NOT NULL, item TEXT NOT NULL, amount REAL NOT NULL,
+  currency TEXT NOT NULL, category TEXT NOT NULL, preparation INTEGER NOT NULL DEFAULT 0,
+  point_id INTEGER REFERENCES point(id) ON DELETE SET NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ledger_post ON ledger_entry(post_id, spent_at);
+CREATE INDEX IF NOT EXISTS idx_ledger_point ON ledger_entry(point_id);
+
 CREATE INDEX IF NOT EXISTS idx_point_post  ON point(post_id, order_index);
 CREATE INDEX IF NOT EXISTS idx_photo_point ON photo(point_id, order_index);
 `

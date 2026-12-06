@@ -24,3 +24,5 @@ _workspace/*
 
 # 시크릿을 파일로 잠깐 꺼낼 일이 있어도 레포엔 절대 들어오면 안 된다
 ghenv/
+
+.docker-pnpm-store/

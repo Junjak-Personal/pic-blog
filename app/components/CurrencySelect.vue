@@ -19,14 +19,14 @@ import {
 } from 'reka-ui'
 import { CURRENCIES, type CurrencyCode } from '#shared/utils/extras'
 
-defineProps<{ label: string }>()
+defineProps<{ label: string; testid?: string }>()
 
 const model = defineModel<CurrencyCode>({ required: true })
 </script>
 
 <template>
   <SelectRoot v-model="model">
-    <SelectTrigger class="curtrigger field-control mono" :aria-label="label">
+    <SelectTrigger class="curtrigger field-control mono" :aria-label="label" :data-testid="testid">
       <SelectValue class="curvalue" />
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg>
     </SelectTrigger>

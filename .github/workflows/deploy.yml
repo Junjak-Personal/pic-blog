@@ -16,6 +16,10 @@ concurrency:
   group: deploy-main
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -35,8 +39,12 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+          registry-url: https://npm.pkg.github.com
+          scope: "@junjak-personal"
 
       - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
@@ -62,6 +70,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: "@junjak-personal"
+
+      - name: Cache private packages for Docker
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/cache-docker-packages.mjs
+
       # BuildKit 을 끄는 이유: 러너의 docker-buildx-plugin 이 낡으면 BuildKit 빌드가
       # "buildx component is missing or broken" 으로 통째로 죽는다. 이 Dockerfile 은
       # BuildKit 전용 문법(캐시 마운트·heredoc·멀티플랫폼)을 하나도 안 쓰므로
@@ -79,7 +99,7 @@ jobs:
           # 변수로 읽어 해시를 망가뜨린다(로그인이 항상 실패하는데 로그엔 아무것도 안 남는다).
           # env 로 넘기고 "$VAR" 로 참조하면 값 안의 $ 는 그대로 남는다.
           NUXT_PUBLIC_MAPBOX_TOKEN: ${{ secrets.NUXT_PUBLIC_MAPBOX_TOKEN }}
-          NUXT_SESSION_PASSWORD: ${{ secrets.NUXT_SESSION_PASSWORD }}
+          NUXT_APP_SECRET: ${{ secrets.NUXT_APP_SECRET || secrets.NUXT_SESSION_PASSWORD }}
           NUXT_ADMIN_PASSWORD_HASH: ${{ secrets.NUXT_ADMIN_PASSWORD_HASH }}
           NUXT_PUBLIC_MAPBOX_STYLE: ${{ vars.NUXT_PUBLIC_MAPBOX_STYLE }}
           NUXT_DATA_DIR: ${{ vars.NUXT_DATA_DIR }}
@@ -93,7 +113,7 @@ jobs:
             '$scrypt$'*) ;;
             *) echo "중단: NUXT_ADMIN_PASSWORD_HASH 가 scrypt 해시가 아니다 (평문을 넣지 않았는지 확인)"; exit 1 ;;
           esac
-          [ "${#NUXT_SESSION_PASSWORD}" -ge 32 ] || { echo "중단: NUXT_SESSION_PASSWORD 가 32자 미만"; exit 1; }
+          [ "${#NUXT_APP_SECRET}" -ge 32 ] || { echo "중단: NUXT_APP_SECRET 가 32자 미만"; exit 1; }
 
           mkdir -p "$DATA_DIR"
 
@@ -108,7 +128,7 @@ jobs:
             -e NUXT_DATA_DIR="$NUXT_DATA_DIR" \
             -e NUXT_PUBLIC_MAPBOX_TOKEN="$NUXT_PUBLIC_MAPBOX_TOKEN" \
             -e NUXT_PUBLIC_MAPBOX_STYLE="$NUXT_PUBLIC_MAPBOX_STYLE" \
-            -e NUXT_SESSION_PASSWORD="$NUXT_SESSION_PASSWORD" \
+            -e NUXT_APP_SECRET="$NUXT_APP_SECRET" \
             -e NUXT_ADMIN_PASSWORD_HASH="$NUXT_ADMIN_PASSWORD_HASH" \
             -e NUXT_SITE_URL="$NUXT_SITE_URL" \
             -e NUXT_AI_API_KEY="$NUXT_AI_API_KEY" \

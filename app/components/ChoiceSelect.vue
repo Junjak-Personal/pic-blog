@@ -16,6 +16,7 @@ import {
 defineProps<{
   label: string
   options: readonly { value: T; text: string }[]
+  testid?: string
   disabled?: boolean
 }>()
 
@@ -24,7 +25,7 @@ const model = defineModel<T>({ required: true })
 
 <template>
   <SelectRoot v-model="model" :disabled="disabled">
-    <SelectTrigger class="choice-trigger field-control mono" :aria-label="label">
+    <SelectTrigger class="choice-trigger field-control mono" :aria-label="label" :data-testid="testid">
       <SelectValue class="choice-value" />
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6" /></svg>
     </SelectTrigger>

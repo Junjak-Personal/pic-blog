@@ -114,13 +114,14 @@ function md(date: string) {
 /** 재클러스터링으로 내용을 잃게 될 포인트들 — 이름을 그대로 보여준다 */
 const atRisk = computed(() =>
   props.post.points
-    .filter((p) => p.title || p.body || p.tags.length || p.links.length || p.expenses.length)
+    .filter((p) => p.title || p.body || p.tags.length || p.links.length || p.expenses.length || p.ledger_expenses?.length)
     .map((p) => {
       const bits: string[] = []
       if (p.tags.length) bits.push(`태그 ${p.tags.length}`)
       if (p.body) bits.push(`본문 ${p.body.length}자`)
       if (p.links.length) bits.push(`링크 ${p.links.length}`)
       if (p.expenses.length) bits.push(`소비 ${p.expenses.length}건`)
+      if (p.ledger_expenses?.length) bits.push(`가계부 연결 ${p.ledger_expenses.length}건`)
       return { id: p.id, name: p.title || `포인트 ${p.order_index + 1}`, detail: bits.join(', ') }
     }),
 )
