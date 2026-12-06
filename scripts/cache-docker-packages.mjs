@@ -11,5 +11,7 @@ const packages = Object.entries(dependencies)
 
 execFileSync('pnpm', ['store', 'add', '--store-dir', '.docker-pnpm-store', ...packages], {
   cwd: root,
+  // pnpm also reads registry metadata when verifying a frozen lockfile.
+  env: { ...process.env, PNPM_CONFIG_CACHE_DIR: fileURLToPath(new URL('../.docker-pnpm-store/registry-cache', import.meta.url)) },
   stdio: 'inherit',
 })
