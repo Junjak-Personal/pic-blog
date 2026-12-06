@@ -23,9 +23,10 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml nuxt.config.ts tsconfig.jso
 # 여기에 숫자를 따로 적으면 셋이 다시 어긋난다.
 RUN npm i -g "$(node -p "require('./package.json').packageManager")"
 # CI와 수동 배포가 빌드 전에 node scripts/cache-docker-packages.mjs를 실행한다.
-# 패키지와 잠금 파일 검증에 필요한 메타데이터를 전달한다. 레지스트리 토큰은 호스트에서만 사용한다.
+# 호스트에서 레지스트리 정책을 검증하고, 이미지에서는 동일한 입력과 패키지 무결성을 확인한다.
 COPY .docker-pnpm-store/ /opt/pnpm-store/
-RUN PNPM_CONFIG_CACHE_DIR=/opt/pnpm-store/registry-cache pnpm install --store-dir /opt/pnpm-store --prefer-offline --frozen-lockfile
+RUN sha256sum -c /opt/pnpm-store/verified-inputs.sha256 \
+ && pnpm install --store-dir /opt/pnpm-store --prefer-offline --frozen-lockfile --trust-lockfile
 
 COPY . .
 RUN pnpm build
