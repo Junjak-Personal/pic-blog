@@ -205,6 +205,10 @@ async function link(entry: LedgerEntry) {
               </NumberFieldRoot>
             </div>
             <label class="field">사용처<input v-model.trim="form.item" class="input" :maxlength="MAX_ITEM" placeholder="예: 히다 우유" data-testid="ledger-item-input"></label>
+            <div v-if="form.source_note" class="field">
+              <span>원본 메모</span>
+              <p class="source-note">{{ form.source_note }}</p>
+            </div>
             <ChoiceGroup class="categories" name="ledger-category" label="카테고리" required
               :model-value="form.category" :options="categoryOptions"
               @update:model-value="value => { if (value) form.category = value }">
@@ -233,6 +237,7 @@ async function link(entry: LedgerEntry) {
 </template>
 
 <style scoped>
+.source-note { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mid); }
 .ledger {
   align-self: center;
   width: min(100%, 58rem);

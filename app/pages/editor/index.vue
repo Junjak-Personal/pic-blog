@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import type { EditorHeaderAction } from '~/components/EditorListHeader.vue'
+import ledger from '@iconify-icons/material-symbols/account-balance-wallet-outline'
+import connect from '@iconify-icons/material-symbols/link'
+import view from '@iconify-icons/material-symbols/visibility-outline'
+import add from '@iconify-icons/material-symbols/add'
 import { vSk } from '~/utils/img'
 import { SKELETON_COUNTS } from '~/utils/skeleton'
 import { vTip } from '~/utils/tip'
@@ -10,6 +15,13 @@ import { vTip } from '~/utils/tip'
 import type { PostSummary } from '#shared/types/db'
 import { formatRange } from '#shared/utils/format'
 
+const headerActions = [
+  { kind: 'link', to: '/editor/ledger', label: '가계부', icon: ledger, testId: 'editor-ledger-open' },
+  { kind: 'link', to: '/editor/ai', label: 'AI 연결', icon: connect, testId: 'editor-ai-connections' },
+  { kind: 'link', to: '/', label: '뷰어 이동', icon: view, testId: 'editor-viewer-open' },
+  { kind: 'link', to: '/editor/new', label: '새 기록', icon: add, testId: 'editor-record-add', primary: true },
+] satisfies EditorHeaderAction[]
+
 definePageMeta({ layout: 'editor' })
 
 const { data: posts, status, refresh } = useFetch<PostSummary[]>('/api/posts', { default: () => [], lazy: true })
@@ -18,31 +30,7 @@ useHead({ title: '기록 관리 — pic·blog' })
 
 <template>
   <div class="page">
-    <header class="topbar">
-      <div class="brand">
-        <!-- 마크가 홈 링크를 겸한다. PWA standalone 에는 브라우저 뒤로가기가 없어서
-             화면마다 상위로 가는 경로가 하나씩은 있어야 한다. -->
-        <NuxtLink to="/" class="home" aria-label="pic·blog 홈">
-          <span class="brandbox"><BrandMark class="mark" /></span>
-          <span class="wordmark">pic<span class="dot">·</span>blog</span>
-        </NuxtLink>
-        <span class="mono kicker">기록 관리</span>
-      </div>
-
-      <div class="top-actions">
-        <NuxtLink to="/editor/ledger" class="btn outline mono" data-testid="editor-ledger-open">가계부</NuxtLink>
-        <NuxtLink to="/editor/ai" class="btn outline mono" data-testid="editor-ai-connections">AI 연결</NuxtLink>
-        <NuxtLink to="/editor/new" class="btn primary mono">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
-          새 기록
-        </NuxtLink>
-        <NuxtLink to="/" class="btn ghost mono">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6" /></svg>
-          뷰어 이동
-        </NuxtLink>
-      </div>
-    </header>
-
+    <EditorListHeader title="기록 관리" home-test-id="editor-home-open" :actions="headerActions" />
 
     <!-- 불러오는 중 — 행의 «모양»을 잡아둔다. pending 에도 posts 는 [] 라 이 갈래가 먼저다. -->
     <ul v-if="status === 'pending'" class="list safe-bottom" role="status" aria-label="기록을 불러오는 중">
@@ -109,42 +97,6 @@ useHead({ title: '기록 관리 — pic·blog' })
 
 <style scoped>
 .page { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-
-.topbar {
-  height: var(--topbar-h);
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 0 var(--topbar-x);
-  border-bottom: 1px solid var(--hair);
-  /*
-   * standalone 은 레이아웃 뷰포트가 상태바 밑까지 올라간다. 상단바가 직접
-   * 안전영역만큼 자라면서 자기 불투명 배경으로 그 구간을 덮어야 한다 —
-   * 투명한 채로 두면 시스템이 그 위에 합성해 헤더가 흐려 보인다.
-   * 이 선언들은 블록 끝에 있어야 위의 padding/background 단축 선언을 이긴다.
-   * 브라우저에서는 인셋이 0 이라 원래 모습 그대로다.
-   */
-  padding-top: var(--top-inset);
-  height: calc(var(--topbar-h) + var(--top-inset));
-  background: var(--s0);
-}
-.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.home { display: flex; align-items: center; gap: 12px; color: var(--ink); }
-.mark { flex: none; }
-.wordmark {
-  font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-.wordmark .dot { color: var(--deep); }
-.kicker { font-size: var(--fs-2xs); letter-spacing: 0.16em; color: var(--deep); }
-
-.top-actions { display: flex; align-items: center; gap: 9px; flex: none; }
-
 
 /* 이 화면에서 굴러가는 유일한 칸 (레이아웃 셸 주석 참고) */
 .list {
@@ -263,19 +215,6 @@ useHead({ title: '기록 관리 — pic·blog' })
 /* 아트보드 1c ① 기록 0 */
 
 @media (max-width: 900px) {
-  .topbar { height: calc(var(--topbar-h-sm) + var(--top-inset)); padding: var(--top-inset) var(--topbar-x-sm) 0; gap: 10px; }
-  /* 모바일 헤더 = [뒤로] [화면 이름] [주 액션]. 브랜드는 통째로 접는다 —
-     어느 화면인지가 브랜드보다 중요하고, 홈은 뒤로가기가 가리킨다.
-     .home 까지 숨기는 이유: 안이 비면 0x0 으로 찌부러져 보이지도 눌리지도 않는
-     죽은 링크가 남는다. 실제로 그랬다. */
-  .home, .wordmark, .mark { display: none; }
-  .kicker {
-    font-family: var(--font-display);
-    font-size: var(--title-size);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
   .list { gap: 10px; padding: 16px; }
 
   /* 커버 | 본문 | 연필 세 칸을 한 줄에 — 64+44+간격 을 빼고 남는 폭이 제목 몫이다 */

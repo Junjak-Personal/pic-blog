@@ -115,6 +115,7 @@ export function useDb() {
   db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.exec(SCHEMA)
+  addColumnIfMissing(db, 'ledger_entry', 'source_note', 'TEXT')
   addColumnIfMissing(db, 'post', 'cluster_radius', 'INTEGER')
   addColumnIfMissing(db, 'post', 'day_settings', `TEXT NOT NULL DEFAULT '[]'`)
   addColumnIfMissing(db, 'point', 'cover_photo_id', 'INTEGER')

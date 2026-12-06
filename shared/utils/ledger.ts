@@ -6,6 +6,7 @@ export interface LedgerEntry extends PointExpense {
   spent_at: string
   category: typeof expenseCategories[number]
   preparation: number
+  readonly source_note?: string | null
   point_id: number | null
 }
 
