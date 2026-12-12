@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { DialogRoot, DialogPortal, DialogOverlay, DialogContent, DialogTitle, DialogClose, NumberFieldRoot, NumberFieldInput, CheckboxRoot, CheckboxIndicator } from 'reka-ui'
 import { Button as JdsButton, ChoiceGroup, FilterChip } from '@junjak-personal/design-system-vue'
-import { expenseCategories, type LedgerEntry } from '#shared/utils/ledger'
-import { DEFAULT_CURRENCY, formatMoney, totalsOf, MAX_AMOUNT, MAX_ITEM } from '#shared/utils/extras'
-import { formatDate, formatDateTime, localIso, formatRange } from '#shared/utils/format'
+import type { EditorHeaderAction } from '~/components/EditorListHeader.vue'
+import BottomCta from '~/components/BottomCta.vue'
+import { expenseCategories, primaryFirst, type LedgerEntry } from '#shared/utils/ledger'
+import { CURRENCIES, DEFAULT_CURRENCY, formatMoney, totalsOf, MAX_AMOUNT, MAX_ITEM, type CurrencyCode } from '#shared/utils/extras'
+import { formatDateTime, localIso, formatRange } from '#shared/utils/format'
 
 import { Icon, type IconifyIcon } from '@iconify/vue'
 import food from '@iconify-icons/material-symbols/restaurant'
@@ -13,24 +15,23 @@ import lodging from '@iconify-icons/material-symbols/hotel-outline'
 import sights from '@iconify-icons/material-symbols/museum-outline'
 import other from '@iconify-icons/material-symbols/category-outline'
 import unclassified from '@iconify-icons/material-symbols/label-off-outline'
-import back from '@iconify-icons/material-symbols/arrow-back'
+import trips from '@iconify-icons/material-symbols/luggage-outline'
 import journal from '@iconify-icons/material-symbols/menu-book-outline'
 import add from '@iconify-icons/material-symbols/add'
 import check from '@iconify-icons/material-symbols/check'
 import dateRange from '@iconify-icons/material-symbols/date-range-outline'
 import next from '@iconify-icons/material-symbols/chevron-right'
+import place from '@iconify-icons/material-symbols/location-on-outline'
+
+type Category = LedgerEntry['category']
+type EntryGroup = { key: string; label: string; withDate: boolean; entries: LedgerEntry[] }
 
 const categoryIcons = {
   식비: food, 교통: transport, 쇼핑: shopping, 숙박: lodging, 관광: sights, 기타: other, 미분류: unclassified,
-} satisfies Record<LedgerEntry['category'], IconifyIcon>
+} satisfies Record<Category, IconifyIcon>
 
 const categoryOptions = expenseCategories.map(value => ({ value, label: value, icon: categoryIcons[value] }))
-function filterLabel(day: string) {
-  if (day === 'all') return '전체'
-  if (day === 'prep') return '준비'
-  const weekday = new Date(day + 'T12:00').toLocaleDateString('ko-KR', { weekday: 'short' })
-  return Number(day.slice(5, 7)) + '/' + Number(day.slice(8)) + ' ' + weekday
-}
+const DAY_MS = 86400000
 
 definePageMeta({ layout: 'editor', key: route => route.path })
 useHead({ title: '여행 가계부 — pic·blog' })
@@ -38,37 +39,112 @@ const route = useRoute()
 const slug = String(route.params.slug)
 const endpoint = `/api/ledgers/${encodeURIComponent(slug)}` as const
 const { data, status, refresh } = await useFetch(endpoint)
+const chipIds = useId()
 const filter = ref('all')
+const currency = computed<CurrencyCode>(() => data.value?.trip.currency ?? DEFAULT_CURRENCY)
+const tripStart = computed(() => data.value?.trip.start_date ?? '')
+const headerActions = computed(() => {
+  const actions: EditorHeaderAction[] = [{ kind: 'link', to: '/editor/ledger', label: '여행 목록', icon: trips, testId: 'ledger-trips-open' }]
+  if (data.value) actions.push({ kind: 'link', to: '/editor/' + slug, label: '여행 글 열기', icon: journal, testId: 'ledger-journal-open' })
+  return actions
+})
 const point = computed(() => data.value?.points.find(p => p.id === Number(route.query.point)))
 const dates = computed(() => {
   if (!data.value) return []
   const {trip, entries} = data.value
-  const days = new Set(entries.map(e => e.spent_at.slice(0,10)).filter(d => !trip.start_date || d >= trip.start_date))
+  const days = new Set(entries.map(dayOf).filter(d => !trip.start_date || d >= trip.start_date))
   if (trip.start_date && trip.end_date) {
     const start = Date.parse(trip.start_date), end = Date.parse(trip.end_date)
     // 날짜가 멀리 떨어진 기존 기록은 실제 소비일 중심으로 표시한다.
-    if (end-start <= 366*86400000) for (let n=start; n<=end; n+=86400000) days.add(new Date(n).toISOString().slice(0,10))
+    if (end-start <= 366*DAY_MS) for (let n=start; n<=end; n+=DAY_MS) days.add(new Date(n).toISOString().slice(0,10))
   }
   return [...days].sort()
 })
+const chipTotals = computed(() => {
+  const entries = data.value?.entries ?? []
+  return new Map(['prep', ...dates.value].map(d => [d, chipTotal(entries.filter(e => d === 'prep' ? isPrep(e) : dayOf(e) === d))]))
+})
+/**
+ * API가 오래된 순으로 준다. 전체 보기에서는 여행 시작 전 소비를 맨 위 「준비」 묶음 하나로 모으고,
+ * 여행 중에 「준비」로 표시한 소비는 그날 묶음에 남긴다(준비 탭에도 함께 보인다).
+ */
 const groups = computed(() => {
-  const result = new Map<string, LedgerEntry[]>()
-  for (const entry of data.value?.entries ?? []) {
-    const day = entry.spent_at.slice(0,10)
-    if (filter.value === 'prep' ? !(entry.preparation || day < (data.value?.trip.start_date ?? '')) : filter.value !== 'all' && filter.value !== day) continue
-    const group = result.get(day) ?? []
-    group.push(entry)
-    result.set(day,group)
+  const entries = data.value?.entries ?? []
+  if (filter.value === 'prep') return compact([{ key: 'prep', label: '준비', withDate: true, entries: entries.filter(isPrep) }])
+  if (filter.value !== 'all') return compact([{ key: filter.value, label: dayLabel(filter.value), withDate: false, entries: entries.filter(e => dayOf(e) === filter.value) }])
+  const result: EntryGroup[] = [{ key: 'prep', label: '준비', withDate: true, entries: entries.filter(beforeTrip) }]
+  for (const entry of entries) {
+    if (beforeTrip(entry)) continue
+    const day = dayOf(entry)
+    const last = result.at(-1)
+    if (last?.key === day) last.entries.push(entry)
+    else result.push({ key: day, label: dayLabel(day), withDate: false, entries: [entry] })
   }
-  return [...result].map(([day,entries]) => ({day,entries}))
+  return compact(result)
 })
 const shown = computed(() => groups.value.flatMap(g => g.entries))
-function sum(entries: LedgerEntry[]) {
-  return totalsOf(entries).map(t => formatMoney(t.amount,t.currency)).join(' · ') || formatMoney(0,data.value?.trip.currency ?? DEFAULT_CURRENCY)
+/** 통화를 섞어 더하지 않는다. 통화마다 카테고리 비율을 따로 보여 준다. */
+const breakdown = computed(() => {
+  const byCurrency = new Map<CurrencyCode, Map<Category, number>>()
+  for (const e of shown.value) {
+    const sums = byCurrency.get(e.currency) ?? new Map<Category, number>()
+    sums.set(e.category, (sums.get(e.category) ?? 0) + e.amount)
+    byCurrency.set(e.currency, sums)
+  }
+  const result = [...byCurrency].map(([code, sums]) => {
+    const total = [...sums.values()].reduce((a, b) => a + b, 0)
+    const rows = [...sums].filter(([, amount]) => amount > 0).sort((a, b) => b[1] - a[1])
+      .map(([category, amount]) => ({ category, amount, share: amount / total }))
+    return { currency: code, rows }
+  }).filter(b => b.rows.length)
+  return primaryFirst(result, currency.value)
+})
+function dayOf(entry: LedgerEntry) {
+  return entry.spent_at.slice(0, 10)
+}
+function beforeTrip(entry: LedgerEntry) {
+  return dayOf(entry) < tripStart.value
+}
+function isPrep(entry: LedgerEntry) {
+  return Boolean(entry.preparation) || beforeTrip(entry)
+}
+function compact(list: EntryGroup[]) {
+  return list.filter(g => g.entries.length)
+}
+function shortDay(day: string) {
+  const weekday = new Date(day + 'T12:00').toLocaleDateString('ko-KR', { weekday: 'short' })
+  return Number(day.slice(5, 7)) + '/' + Number(day.slice(8)) + ' ' + weekday
+}
+function filterLabel(day: string) {
+  if (day === 'all') return '전체'
+  if (day === 'prep') return '준비'
+  return shortDay(day)
+}
+/** 「3일차 · 10/5 월」. 여행 기간 밖의 날은 일차를 붙이지 않는다. */
+function dayLabel(day: string) {
+  const trip = data.value?.trip
+  if (!trip?.start_date || day < trip.start_date || (trip.end_date && day > trip.end_date)) return shortDay(day)
+  return `${Math.round((Date.parse(day) - Date.parse(trip.start_date)) / DAY_MS) + 1}일차 · ${shortDay(day)}`
+}
+function totals(entries: readonly LedgerEntry[]) {
+  const list = primaryFirst(totalsOf(entries), currency.value).map(t => formatMoney(t.amount, t.currency))
+  return list.length ? list : [formatMoney(0, currency.value)]
+}
+/** 칩 아래 칸은 좁다. 기본 통화 합계 하나만 적고 나머지 통화는 개수로 알린다. */
+function chipTotal(entries: readonly LedgerEntry[]) {
+  const [first, ...rest] = primaryFirst(totalsOf(entries), currency.value)
+  if (!first) return '지출 없음'
+  return formatMoney(first.amount, first.currency) + (rest.length ? ` 외 ${rest.length}` : '')
+}
+function currencyName(code: CurrencyCode) {
+  return CURRENCIES.find(c => c.code === code)?.label ?? code
+}
+function percent(share: number) {
+  return share > 0 && share < 0.005 ? '1% 미만' : Math.round(share * 100) + '%'
 }
 function makeForm(): LedgerEntry {
   const now = localIso(Date.now()).slice(0,16)
-  return { id:'',item:'',amount:0,currency:data.value?.trip.currency ?? DEFAULT_CURRENCY,category:'미분류',spent_at:now,preparation:0,point_id:null }
+  return { id:'',item:'',amount:0,currency:currency.value,category:'미분류',spent_at:now,preparation:0,point_id:null }
 }
 const form = ref(makeForm())
 const amount = ref<number>()
@@ -89,6 +165,10 @@ const editing = ref(false)
 const busy = ref(false)
 const error = ref('')
 const feedback = ref('')
+const savedId = ref('')
+/** 모바일에서는 막대 목록이 첫 화면을 다 차지해 소비 목록이 밀린다. BottomCta와 같은 폭(≤900px)에서는 접어 둔다. */
+const breakdownOpen = ref(true)
+onMounted(() => { breakdownOpen.value = !matchMedia('(max-width: 900px)').matches })
 function showEntry(entry?: LedgerEntry) {
   const draft = makeForm()
   if (!entry) {
@@ -104,6 +184,7 @@ function showEntry(entry?: LedgerEntry) {
   amount.value = entry?.amount
   error.value = ''
   feedback.value = ''
+  savedId.value = ''
   choosingDate.value = false
   editing.value = true
 }
@@ -120,13 +201,22 @@ async function save() {
   try {
     await $fetch(`${endpoint}/entries/${e.id}`, {method:'PUT',body:{...e,amount:amount.value}})
     const day = e.spent_at.slice(0,10)
-    const prep = day < (data.value?.trip.start_date ?? '')
+    const prep = day < tripStart.value
     if (filter.value !== 'all' && !(filter.value === 'prep' && (e.preparation || prep))) filter.value = prep ? 'prep' : day
     await refresh()
+    savedId.value = e.id
     editing.value = false
     feedback.value = '소비를 저장했습니다.'
   } catch { error.value = '소비를 저장하지 못했습니다. 입력값을 확인하고 다시 시도해 주세요.' }
   finally { busy.value = false }
+}
+/** 오래된 순 목록에서는 방금 저장한 소비가 화면 밖에 있을 수 있다. 시트가 닫히면 그 줄로 포커스를 옮긴다. */
+function focusSaved(event: Event) {
+  const row = savedId.value && document.getElementById('ledger-entry-' + savedId.value)
+  savedId.value = ''
+  if (!row) return
+  event.preventDefault()
+  row.focus()
 }
 async function link(entry: LedgerEntry) {
   if (!point.value || busy.value) return
@@ -141,43 +231,55 @@ async function link(entry: LedgerEntry) {
 }
 </script>
 <template>
-  <main class="ledger" data-ledger-theme data-jds-theme="dark">
-    <header class="topline">
-      <NuxtLink to="/editor/ledger" class="btn outline" data-testid="ledger-trips-open"><Icon :icon="back" aria-hidden="true" /> 여행 목록</NuxtLink>
-      <NuxtLink v-if="data" :to="'/editor/' + slug" class="btn outline" data-testid="ledger-journal-open"><Icon :icon="journal" aria-hidden="true" /> 여행 글 열기</NuxtLink>
-    </header>
+  <div class="ledger-page" data-ledger-theme data-jds-theme="dark">
+  <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" />
+  <main class="ledger">
     <p v-if="status === 'pending' && !data" role="status">가계부를 불러오는 중…</p>
     <div v-else-if="status === 'error'" role="alert">가계부를 불러오지 못했습니다. <button class="btn outline" data-testid="ledger-retry-load" @click="refresh()">다시 시도</button></div>
     <template v-else-if="data">
       <header class="trip">
         <div class="identity">
           <p class="context">여행 가계부</p>
-          <h1>{{ data.trip.title }}</h1>
+          <h2 class="trip-title">{{ data.trip.title }}</h2>
           <p class="period">{{ formatRange(data.trip.start_date, data.trip.end_date) }}</p>
         </div>
         <div class="summary">
           <div>
             <p class="summary-label">{{ filter === 'all' ? '전체 지출' : filter === 'prep' ? '준비 지출' : '이날의 지출' }} <span>· {{ shown.length }}건</span></p>
-            <strong>{{ sum(shown) }}</strong>
+            <strong class="totals"><span v-for="t in totals(shown)" :key="t">{{ t }}</span></strong>
           </div>
           <JdsButton class="btn primary add" data-testid="ledger-entry-add" @click="showEntry()"><Icon :icon="add" aria-hidden="true" /> 소비 추가</JdsButton>
         </div>
+        <details v-if="breakdown.length" class="breakdown" :open="breakdownOpen" @toggle="breakdownOpen = ($event.target as HTMLDetailsElement).open">
+          <summary data-testid="ledger-breakdown-toggle">카테고리별 지출</summary>
+          <ul v-for="b in breakdown" :key="b.currency" class="shares" :aria-label="currencyName(b.currency) + ' 카테고리별 지출'">
+            <li v-for="r in b.rows" :key="r.category" class="share">
+              <span class="share-name"><Icon :icon="categoryIcons[r.category]" aria-hidden="true" />{{ r.category }}</span>
+              <span class="share-track" aria-hidden="true"><span class="share-bar" :style="{ '--share': r.share }" /></span>
+              <span class="share-value">{{ formatMoney(r.amount, b.currency) }} <small>{{ percent(r.share) }}</small></span>
+            </li>
+          </ul>
+        </details>
       </header>
       <nav class="dates" aria-label="소비 날짜">
-        <FilterChip v-for="d in ['all', 'prep', ...dates]" :key="d" class="day"
-          :label="filterLabel(d)" :model-value="filter === d" :data-testid="'ledger-day-open-' + d"
-          @update:model-value="filter = d; feedback = ''" />
+        <div v-for="d in ['all', 'prep', ...dates]" :key="d" class="day-chip">
+          <FilterChip class="day"
+            :label="filterLabel(d)" :model-value="filter === d" :data-testid="'ledger-day-open-' + d"
+            :aria-describedby="d === 'all' ? undefined : chipIds + '-' + d"
+            @update:model-value="filter = d; feedback = ''" />
+          <small v-if="d !== 'all'" :id="chipIds + '-' + d" class="day-total">{{ chipTotals.get(d) }}</small>
+        </div>
       </nav>
       <p v-if="feedback" role="status">{{ feedback }}</p>
       <p v-if="point" class="notice">「{{ point.title || '장소 ' + (point.order_index + 1) }}」의 여행 글에 표시할 소비를 연결하세요.</p>
       <p v-if="!groups.length" class="empty">아직 기록한 소비가 없습니다.</p>
-      <section v-for="g in groups" :key="g.day" class="day-group">
-        <div class="group-heading"><h2>{{ formatDate(g.day) }}</h2><strong>{{ sum(g.entries) }}</strong></div>
+      <section v-for="g in groups" :key="g.key" class="day-group">
+        <div class="group-heading"><h3>{{ g.label }}</h3><strong class="totals"><span v-for="t in totals(g.entries)" :key="t">{{ t }}</span></strong></div>
         <div class="entries">
           <div v-for="e in g.entries" :key="e.id" class="row">
-            <button class="entry" :data-testid="'ledger-entry-edit-' + e.id" @click="showEntry(e)">
+            <button :id="'ledger-entry-' + e.id" class="entry" :data-testid="'ledger-entry-edit-' + e.id" @click="showEntry(e)">
               <span class="category-mark"><Icon :icon="categoryIcons[e.category]" aria-hidden="true" /></span>
-              <span class="entry-info"><b>{{ e.item || e.category }}</b><small><time>{{ e.spent_at.slice(11) }}</time> · {{ e.category }}{{ e.point_id ? ' · 장소 연결됨' : '' }}</small></span>
+              <span class="entry-info"><b>{{ e.item || e.category }}</b><small><time :datetime="e.spent_at">{{ g.withDate ? formatDateTime(e.spent_at).slice(5) : e.spent_at.slice(11) }}</time> · {{ e.category }}<span v-if="e.point_id" class="linked" :data-testid="'ledger-entry-linked-' + e.id"><Icon :icon="place" aria-hidden="true" /><span class="visually-hidden">장소 연결됨</span></span></small></span>
               <strong>{{ formatMoney(e.amount, e.currency) }}</strong>
             </button>
             <button v-if="point && (e.point_id === null || e.point_id === point.id)" class="btn outline link-entry" :disabled="busy" :data-testid="'ledger-entry-link-' + e.id" @click="link(e)">{{ e.point_id ? '연결 해제' : '글에 연결' }}</button>
@@ -190,11 +292,11 @@ async function link(entry: LedgerEntry) {
       <DialogPortal>
         <DialogOverlay class="dialog-overlay" />
         <DialogContent class="dialog-surface entry-sheet" data-ledger-theme data-jds-theme="dark" :aria-describedby="undefined"
-          @escape-key-down="event => { if (choosingDate) { event.preventDefault(); closeDate() } }">
+          @escape-key-down="event => { if (choosingDate) { event.preventDefault(); closeDate() } }" @close-auto-focus="focusSaved">
           <DialogTitle as-child>
             <h2 ref="sheetTitle" class="sheet-title" tabindex="-1">{{ choosingDate ? '날짜와 시간' : data?.entries.some(e => e.id === form.id) ? '소비 수정' : '소비 추가' }}</h2>
           </DialogTitle>
-          <LedgerDateTime v-if="choosingDate" v-model="form.spent_at" @close="closeDate" />
+          <LedgerDateTime v-if="choosingDate" v-model="form.spent_at" :trip-start="data?.trip.start_date" :trip-end="data?.trip.end_date" @close="closeDate" />
           <form v-else novalidate @submit.prevent="save">
             <div class="field">
               <label for="ledger-amount">금액</label>
@@ -234,10 +336,16 @@ async function link(entry: LedgerEntry) {
       </DialogPortal>
     </DialogRoot>
   </main>
+  <!-- 모바일: 가계부의 주 동작은 엄지가 닿는 아래에 둔다 -->
+  <BottomCta v-if="data">
+    <JdsButton class="btn primary" data-testid="ledger-entry-add-bottom" @click="showEntry()"><Icon :icon="add" aria-hidden="true" /> 소비 추가</JdsButton>
+  </BottomCta>
+  </div>
 </template>
 
 <style scoped>
 .source-note { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mid); }
+.ledger-page { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
 .ledger {
   align-self: center;
   width: min(100%, 58rem);
@@ -248,10 +356,10 @@ async function link(entry: LedgerEntry) {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.topline, .trip, .summary, .group-heading, .row, .entry, .date, .check { display: flex; align-items: center; }
-.topline, .trip, .group-heading, .date { justify-content: space-between; }
-.topline { margin-bottom: var(--topbar-gap); }
+.trip, .summary, .group-heading, .row, .entry, .date, .check { display: flex; align-items: center; }
+.trip, .group-heading, .date { justify-content: space-between; }
 .trip {
+  flex-wrap: wrap;
   background: linear-gradient(110deg, var(--selected), var(--field) 62%);
   border: thin solid var(--border-control);
   border-radius: var(--ds-radius-card);
@@ -261,36 +369,69 @@ async function link(entry: LedgerEntry) {
 .identity { min-width: 0; }
 .context, .period, .summary-label, .entry small, time { color: var(--mid); font-size: var(--fs-sm); }
 .context { font-weight: 650; color: var(--acc); }
-h1 { font-size: var(--fs-display); line-height: 1.25; letter-spacing: -.035em; margin: var(--radius-sm) 0; overflow-wrap: anywhere; }
-.trip p, .group-heading h2 { margin: 0; }
+.trip-title { font-size: var(--fs-display); line-height: 1.25; letter-spacing: -.035em; margin: var(--radius-sm) 0; overflow-wrap: anywhere; }
+.trip p, .group-heading h3 { margin: 0; }
 .summary { gap: var(--topbar-x); flex-shrink: 0; }
 .summary-label span { color: var(--acc); }
 .summary strong { display: block; margin-top: var(--radius-sm); font-size: var(--fs-display); line-height: 1.15; }
+/* 통화가 섞이면 「49,802엔 · / 434,900원」처럼 끊기지 않게 통화마다 한 줄씩 쌓는다. */
+.totals span { display: block; }
+.group-heading .totals { text-align: right; }
+.breakdown { flex: 1 0 100%; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
+.breakdown summary { width: fit-content; cursor: pointer; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
+.shares {
+  /* 통화마다 목록이 따로라 열 너비를 고정해야 막대 시작점이 맞는다. */
+  display: grid; grid-template-columns: 5em minmax(0, 1fr) minmax(8.5em, max-content); align-items: center;
+  gap: var(--radius-sm) var(--topbar-gap); margin: var(--radius) 0 0; padding: 0; list-style: none;
+}
+.shares + .shares { border-top: thin solid var(--hair-soft); padding-top: var(--radius); }
+.share { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: var(--fs-sm); }
+.share-name { display: inline-flex; align-items: center; gap: var(--radius-sm); color: var(--mid); }
+.share-name svg { font-size: var(--ds-icon-inline); color: var(--acc); }
+.share-track { display: block; block-size: var(--radius-sm); border-radius: var(--radius-pill); background: var(--hair-soft); overflow: hidden; }
+.share-bar { display: block; block-size: 100%; inline-size: calc(var(--share) * 100%); border-radius: var(--radius-pill); background: var(--acc); }
+.share-value { text-align: right; font-weight: 600; }
+.share-value small { color: var(--mid); font-weight: 500; }
 .add { min-height: var(--field-h); white-space: nowrap; }
+@property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
 .dates {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--radius-sm);
   overflow-x: auto;
   scrollbar-width: thin;
   padding-block: var(--topbar-gap);
   border-bottom: thin solid var(--hair);
+  /* 칩이 더 있으면 그쪽 끝만 흐리게 한다. 끝까지 밀면 흐림이 사라진다. */
+  --fade-size: 2.5rem;
+  scroll-padding-inline: var(--fade-size);
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+    linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+  animation: reveal-fade-start linear both, hide-fade-end linear both;
+  animation-timeline: scroll(self inline);
+  animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
 }
+@keyframes reveal-fade-start { to { --fade-start: var(--fade-size); } }
+@keyframes hide-fade-end { from { --fade-end: var(--fade-size); } }
+.day-chip { flex: none; display: grid; justify-items: center; gap: var(--radius-sm); }
+.day-total { color: var(--mid); font-size: var(--fs-xs); white-space: nowrap; }
 .day { flex: none; padding: var(--radius-sm) var(--topbar-gap); min-height: var(--field-h-sm); background: var(--field); border: thin solid var(--border-control); border-radius: var(--radius-pill); color: var(--mid); font-weight: 600; }
-.day small { font-size: var(--fs-xs); }
 .day[aria-pressed=true], .categories :deep(.jds-choice:has(input:checked)) {
   background: var(--selected); border-color: var(--selected-border); color: var(--ink);
 }
 .day { display: inline-flex; align-items: center; gap: var(--radius-sm); }
-.topline .btn svg, .add svg, .day svg, .date svg { font-size: var(--ds-icon-inline); }
+.add svg, .day svg, .date svg { font-size: var(--ds-icon-inline); }
 .category-mark {
   flex: none; display: grid; place-items: center; width: var(--field-h-sm); height: var(--field-h-sm);
   border-radius: var(--radius); color: var(--acc); background: var(--selected);
 }
 .category-mark svg { font-size: var(--ds-icon-control); }
 .day-group { margin-top: var(--topbar-x); }
-.group-heading { gap: var(--radius); margin-bottom: var(--radius); }
-.group-heading h2 { font-size: var(--fs-lg); }
+.group-heading { align-items: flex-start; gap: var(--radius); margin-bottom: var(--radius); }
+.group-heading h3 { font-size: var(--fs-lg); }
 .group-heading strong { color: var(--mid); font-size: var(--fs-md); }
 .entries, .notice { border: thin solid var(--hair); border-radius: var(--radius-lg); }
 .entries { overflow: hidden; }
@@ -301,6 +442,8 @@ h1 { font-size: var(--fs-display); line-height: 1.25; letter-spacing: -.035em; m
 .entry-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .entry small { display: block; margin-top: .2em; }
 .entry strong { white-space: nowrap; }
+.linked { display: inline-flex; vertical-align: -.15em; margin-inline-start: var(--radius-sm); color: var(--acc); font-size: var(--ds-icon-inline); }
+.visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .link-entry { margin-inline: var(--radius-sm); }
 .notice, .empty { padding: var(--topbar-gap); }
 .empty { text-align: center; color: var(--mid); }
@@ -346,12 +489,17 @@ form { gap: var(--topbar-gap); }
 .checkbox svg { display: block; font-size: var(--ds-icon-inline); }
 .check label { cursor: pointer; }
 @media (max-width: 44em) {
-  .ledger { padding: calc(var(--topbar-gap) + var(--top-inset)) var(--topbar-x-sm) var(--topbar-x); }
+  .ledger { padding: var(--topbar-gap) var(--topbar-x-sm) var(--topbar-x); }
   .trip { align-items: stretch; flex-direction: column; gap: var(--topbar-gap); padding: var(--topbar-gap); }
   .summary { justify-content: space-between; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
   .entry-sheet { width: 100%; top: auto; bottom: 0; transform: translateX(-50%); max-height: 94dvh; padding: var(--topbar-x-sm); padding-bottom: max(var(--topbar-gap), env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
   .entry { gap: var(--radius); }
-  .dates .day, .topline .btn { min-height: var(--ds-icon-target); }
+  .dates .day { min-height: var(--ds-icon-target); }
   .money :deep([role=spinbutton]) { font-size: var(--fs-display) !important; }
+}
+/* BottomCta가 보이는 폭(≤900px)과 같은 기준이다. 그 아래에서는 카드 안 버튼을 숨겨 「소비 추가」가 둘로 보이지 않게 한다. */
+@media (max-width: 900px) {
+  .add { display: none; }
+  .ledger { padding-bottom: calc(var(--cta-h, 0px) + var(--topbar-gap)); scroll-padding-bottom: var(--cta-h, 0px); }
 }
 </style>

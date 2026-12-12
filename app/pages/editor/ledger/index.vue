@@ -2,7 +2,7 @@
 import type { EditorHeaderAction } from '~/components/EditorListHeader.vue'
 import journal from '@iconify-icons/material-symbols/library-books-outline'
 import add from '@iconify-icons/material-symbols/add'
-import { DEFAULT_CURRENCY, type CurrencyCode } from '#shared/utils/extras'
+import { DEFAULT_CURRENCY, formatMoney, type CurrencyCode } from '#shared/utils/extras'
 import { formatRange, localIso } from '#shared/utils/format'
 definePageMeta({ layout: 'editor' })
 useHead({ title: '여행 가계부 — pic·blog' })
@@ -52,7 +52,13 @@ async function createTrip() {
       <p v-if="status==='pending'" role="status">여행을 불러오는 중…</p>
       <div v-else-if="status==='error'" role="alert">여행을 불러오지 못했습니다. <button class="btn outline" data-testid="ledger-list-retry" @click="refresh()">다시 시도</button></div>
       <p v-else-if="!posts?.length">아직 여행이 없습니다. 새 여행을 만들어 첫 소비를 기록하세요.</p>
-      <NuxtLink v-for="(p,i) in posts" :key="p.id" :to="'/editor/ledger/'+p.slug" class="trip" :data-testid="'ledger-trip-open-'+i"><b>{{p.title}}</b><span>{{formatRange(p.started_at,p.ended_at)}}</span></NuxtLink>
+      <NuxtLink v-for="(p,i) in posts" :key="p.id" :to="'/editor/ledger/'+p.slug" class="trip" :data-testid="'ledger-trip-open-'+i">
+        <span class="trip-name"><b>{{p.title}}</b><span>{{formatRange(p.started_at,p.ended_at)}}</span></span>
+        <span class="trip-sum">
+          <template v-if="p.entry_count"><b v-for="t in p.totals" :key="t.currency">{{ formatMoney(t.amount, t.currency) }}</b><span>{{ p.entry_count }}건</span></template>
+          <span v-else>소비 없음</span>
+        </span>
+      </NuxtLink>
     </main>
   </div>
 </template>
@@ -62,6 +68,8 @@ async function createTrip() {
 .actions,.trip{display:flex;align-items:center;gap:var(--radius);flex-wrap:wrap}
 h2{font-size:var(--fs-2xl)}
 .trip,.trip-form{background:var(--s1);border:thin solid var(--hair);border-radius:var(--radius-lg);padding:var(--topbar-gap);margin-bottom:var(--radius)}
-.trip{color:var(--ink);justify-content:space-between}.trip span{font-size:var(--fs-md);color:var(--mid)}
+.trip{color:var(--ink);justify-content:space-between;font-variant-numeric:tabular-nums}
+.trip-name,.trip-sum{display:grid;gap:var(--radius-sm);min-width:0}.trip-sum{justify-items:end;text-align:right}
+.trip-name span,.trip-sum span{font-size:var(--fs-md);color:var(--mid)}
 .trip-form{display:grid;gap:var(--topbar-gap)}.actions{justify-content:flex-end}label{display:grid;gap:var(--radius-sm)}
 </style>

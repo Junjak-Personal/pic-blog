@@ -13,6 +13,7 @@ import expand from '@iconify-icons/material-symbols/expand-more'
 import clock from '@iconify-icons/material-symbols/schedule'
 
 const value = defineModel<string>({ required: true })
+const props = defineProps<{ tripStart?: string | null; tripEnd?: string | null }>()
 const emit = defineEmits<{ close: [] }>()
 const initial = parseDate(value.value.slice(0, 10))
 const day = shallowRef<DateValue>(initial)
@@ -29,6 +30,11 @@ function choices(count: number, unit: string) {
 }
 const hours = choices(24, '시')
 const minutes = choices(60, '분')
+/** 여행 기간 안의 날을 옅게 칠해 「며칠째인지」를 달력에서 바로 읽게 한다. */
+function inTrip(date: DateValue) {
+  const day = date.toString()
+  return Boolean(props.tripStart && props.tripEnd && day >= props.tripStart && day <= props.tripEnd)
+}
 function browseMonths() {
   year.value = displayed.value.year
   choosingMonth.value = true
@@ -70,7 +76,7 @@ function apply() {
         </CalendarGridRow></CalendarGridHead>
         <CalendarGridBody><CalendarGridRow v-for="(week, i) in month.rows" :key="i">
           <CalendarCell v-for="d in week" :key="d.toString()" :date="d" class="cal-cell">
-            <CalendarCellTrigger :day="d" :month="month.value" class="cal-day" :data-testid="'ledger-day-select-' + d.toString()" />
+            <CalendarCellTrigger :day="d" :month="month.value" class="cal-day" :data-in-trip="inTrip(d) || undefined" :data-testid="'ledger-day-select-' + d.toString()" />
           </CalendarCell>
         </CalendarGridRow></CalendarGridBody>
       </CalendarGrid>
@@ -95,7 +101,10 @@ function apply() {
 .cal-grid { table-layout: fixed; }
 .cal-hcell { font-size: var(--fs-sm); color: var(--mid); }
 .cal-day { margin-inline: auto; width: min(100%, var(--field-h)); height: var(--field-h); }
-.cal-day[data-selected], .months button[aria-pressed=true] { background: var(--mid); color: var(--s0); font-weight: 700; }
+.cal-day[data-in-trip] { background: var(--surface-hover); color: var(--ink); }
+.cal-day[data-selected], .months button[aria-pressed=true] {
+  background: var(--primary-fill); box-shadow: inset 0 0 0 1px var(--selected-border); color: var(--ink); font-weight: 700;
+}
 .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--radius); }
 .months .btn { min-height: var(--field-h); }
 .time-row { display: flex; align-items: center; gap: var(--radius-sm); border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
