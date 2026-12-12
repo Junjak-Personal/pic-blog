@@ -29,7 +29,8 @@
 
 ## MCP / 사진 AI (2026-11-02)
 
-- `/mcp`: stateless JSON Streamable HTTP, OAuth bearer, `list_posts` / `read_post` / `update_post` / `update_point`.
+- `/mcp`: stateless JSON Streamable HTTP, OAuth bearer, `list_posts` / `read_post` / `update_post` / `update_point` / `read_ledger` / `add_ledger_entry` / `update_ledger_entry`.
+- 가계부 쓰기 도구는 버전 대신 원문 검사를 한다: `add_ledger_entry` 는 `source_note`(사용자 말 원문, 웹 「원본 메모」로 남음), `update_ledger_entry` 는 `user_request` 가 필수이고, 금액이 그 원문에 숫자로 없으면 거부한다(`amountsIn`, 「3만 2천원」 같은 단위 포함). 삭제·장소 연결은 웹에서만 한다.
 - `/oauth/authorize`, `/oauth/token`, `.well-known` 발견 문서. CIMD+PKCE, 단일 편집자 승인. `server/oauth/`는 한 Node 프로세스 기준이다.
 - `/api/oauth/requests/:id`, `/api/oauth/connections`: 편집 세션 필수. 변경은 정확한 Origin 검증. 승인·연결 관리 화면은 `/oauth/consent`, `/editor/ai`.
 - `/api/posts/:slug/ai/proposals`, `/api/posts/:slug/ai/:id`, `/:id/{apply,undo,cancel}`: 편집 세션 필수. 변경은 JSON+Origin 검증. 계약 `shared/types/photo-ai.ts`, 화면 `/editor/organize/:slug`.

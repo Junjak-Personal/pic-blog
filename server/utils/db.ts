@@ -75,7 +75,8 @@ CREATE TABLE IF NOT EXISTS ledger_entry (
   post_id INTEGER NOT NULL REFERENCES post(id) ON DELETE CASCADE,
   spent_at TEXT NOT NULL, item TEXT NOT NULL, amount REAL NOT NULL,
   currency TEXT NOT NULL, category TEXT NOT NULL, preparation INTEGER NOT NULL DEFAULT 0,
-  point_id INTEGER REFERENCES point(id) ON DELETE SET NULL
+  point_id INTEGER REFERENCES point(id) ON DELETE SET NULL,
+  source_note TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_ledger_post ON ledger_entry(post_id, spent_at);
 CREATE INDEX IF NOT EXISTS idx_ledger_point ON ledger_entry(point_id);
