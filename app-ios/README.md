@@ -27,6 +27,13 @@ app-ios/tool/dev-install.sh  # 폰에 설치
 스크립트가 대상 서버 응답·기기·번들 안의 URL 을 먼저 확인하고 설치한다. 기본값은
 `PORT` · `HOST` · `SITE` · `BUNDLE_ID` · `APP_NAME` · `DEVICE` 환경변수로 바꾼다.
 
+Xcode 계정 로그인이 자주 풀리면 App Store Connect API 키로 서명한다. `app-ios/.env.signing`
+(추적 안 됨)에 `ASC_KEY_ID` · `ASC_ISSUER_ID` · `ASC_KEY_PATH`(.p8 절대 경로)를 적어 두면
+스크립트가 읽는다. 셋 다 없으면 Xcode 계정으로, 일부만 있으면 멈춘다.
+
+`pnpm dev --host 0.0.0.0` 만으로는 Vite 가 `.local` 이름으로 온 요청을 403 으로 막는다.
+`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=<LocalHostName>.local` 을 함께 준다.
+
 맥을 `.local` 이름으로 부르는 이유는 `Info.plist` 의 `NSAllowsLocalNetworking` 이 정확히
 그 경우만 열어주기 때문이다 — `192.168.x.x` 같은 사설 IP 는 그 예외에 들지 않는다.
 

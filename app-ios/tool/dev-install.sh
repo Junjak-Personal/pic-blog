@@ -18,6 +18,24 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
+# 서명 키 — 있으면 Xcode 계정 로그인 없이 서명한다 (App Store Connect API 키).
+# 값은 레포 밖에 둔다: app-ios/.env.signing (.gitignore 의 .env.* 로 추적 안 됨)
+#   ASC_KEY_ID=…          키 목록의 Key ID
+#   ASC_ISSUER_ID=…       키 목록 위의 Issuer ID
+#   ASC_KEY_PATH=/절대/경로/AuthKey_<Key ID>.p8
+# 없으면 예전처럼 Xcode 에 로그인된 계정으로 서명한다.
+# shellcheck disable=SC1091
+[ -f .env.signing ] && . ./.env.signing
+SIGN_ARGS=()
+if [ -n "${ASC_KEY_ID:-}" ] || [ -n "${ASC_ISSUER_ID:-}" ] || [ -n "${ASC_KEY_PATH:-}" ]; then
+  # 셋 중 하나만 있으면 조용히 계정 서명으로 넘어가지 않고 멈춘다 — 무엇이 빠졌는지 알린다
+  : "${ASC_KEY_ID:?ASC_KEY_ID 가 없습니다 (.env.signing)}"
+  : "${ASC_ISSUER_ID:?ASC_ISSUER_ID 가 없습니다 (.env.signing)}"
+  : "${ASC_KEY_PATH:?ASC_KEY_PATH 가 없습니다 (.env.signing)}"
+  [ -f "$ASC_KEY_PATH" ] || { echo "✗ 키 파일이 없습니다: $ASC_KEY_PATH" >&2; exit 1; }
+  SIGN_ARGS=(-authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+fi
+
 PORT="${PORT:-4600}"
 HOST="${HOST:-$(scutil --get LocalHostName).local}"
 SITE="${SITE:-http://${HOST}:${PORT}}"
@@ -26,6 +44,7 @@ APP_NAME="${APP_NAME:-pic-blog dev}"
 
 echo "▸ 대상   $SITE"
 echo "▸ 번들   $BUNDLE_ID  («${APP_NAME}»)"
+if [ -n "${ASC_KEY_ID:-}" ]; then echo "▸ 서명   API 키 $ASC_KEY_ID"; else echo "▸ 서명   Xcode 계정"; fi
 
 # dev 서버가 실제로 살아 있는지 먼저 본다 — 안 그러면 앱이 빈 화면으로 뜨고 이유를 모른다
 if ! curl -fsS -o /dev/null --max-time 5 "$SITE/api/health"; then
@@ -54,7 +73,7 @@ flutter build ios --release --config-only --dart-define="SITE=$SITE"
 xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
   -configuration Release -destination "generic/platform=iOS" \
   -derivedDataPath build/dev-dd \
-  -allowProvisioningUpdates \
+  -allowProvisioningUpdates ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} \
   APP_BUNDLE_ID="$BUNDLE_ID" \
   APP_DISPLAY_NAME="$APP_NAME" \
   build
