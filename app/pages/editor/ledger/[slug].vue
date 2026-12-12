@@ -130,11 +130,10 @@ function totals(entries: readonly LedgerEntry[]) {
   const list = primaryFirst(totalsOf(entries), currency.value).map(t => formatMoney(t.amount, t.currency))
   return list.length ? list : [formatMoney(0, currency.value)]
 }
-/** 칩 아래 칸은 좁다. 기본 통화 합계 하나만 적고 나머지 통화는 개수로 알린다. */
+/** 칩 아래 칸은 좁다. 기본 통화 합계 하나만 적고 나머지 통화는 「+N」 배지로 알린다(목록 카드와 같은 표기). */
 function chipTotal(entries: readonly LedgerEntry[]) {
   const [first, ...rest] = primaryFirst(totalsOf(entries), currency.value)
-  if (!first) return '지출 없음'
-  return formatMoney(first.amount, first.currency) + (rest.length ? ` 외 ${rest.length}` : '')
+  return { text: first ? formatMoney(first.amount, first.currency) : '지출 없음', more: rest.length }
 }
 function currencyName(code: CurrencyCode) {
   return CURRENCIES.find(c => c.code === code)?.label ?? code
@@ -174,11 +173,8 @@ const convertInput = ref<number>()
 const convertError = ref('')
 const showConvert = computed(() => !!data.value && filter.value === 'all'
   && (data.value.trip.converted_krw !== null || data.value.entries.some(e => e.currency !== 'KRW')))
-/** 넣을 때의 건수와 지금 건수가 다르면, 그 합계는 지금 소비를 다 담지 않은 값이다. */
-const convertStale = computed(() => {
-  const trip = data.value?.trip
-  return !!trip && trip.converted_krw !== null && trip.converted_count !== data.value?.entries.length
-})
+/** 넣은 뒤로 소비(건수·통화별 합계)가 바뀌었는지는 서버가 판정한다. */
+const convertStale = computed(() => data.value?.trip.converted_stale ?? false)
 onMounted(() => { breakdownOpen.value = !matchMedia('(max-width: 900px)').matches })
 function showEntry(entry?: LedgerEntry) {
   const draft = makeForm()
@@ -298,7 +294,7 @@ async function link(entry: LedgerEntry) {
             </p>
             <button class="btn outline" data-testid="ledger-convert-edit" @click="startConvert">{{ data.trip.converted_krw === null ? '넣기' : '고치기' }}</button>
           </template>
-          <p v-if="convertStale && !converting" class="convert-stale" role="status">넣은 뒤로 소비가 바뀌었습니다. 넣을 때는 {{ data.trip.converted_count }}건이었습니다.</p>
+          <p v-if="convertStale && !converting" class="convert-stale" role="status">넣은 뒤로 소비가 바뀌었습니다.<template v-if="data.trip.converted_count !== null"> 넣을 때는 {{ data.trip.converted_count }}건이었습니다.</template></p>
           <p v-if="convertError" class="convert-error" role="alert">{{ convertError }}</p>
         </div>
         <details v-if="breakdown.length" class="breakdown" :open="breakdownOpen" @toggle="breakdownOpen = ($event.target as HTMLDetailsElement).open">
@@ -318,7 +314,7 @@ async function link(entry: LedgerEntry) {
             :label="filterLabel(d)" :model-value="filter === d" :data-testid="'ledger-day-open-' + d"
             :aria-describedby="d === 'all' ? undefined : chipIds + '-' + d"
             @update:model-value="filter = d; feedback = ''" />
-          <small v-if="d !== 'all'" :id="chipIds + '-' + d" class="day-total">{{ chipTotals.get(d) }}</small>
+          <small v-if="d !== 'all'" :id="chipIds + '-' + d" class="day-total">{{ chipTotals.get(d)?.text }} <MoreCount v-if="(chipTotals.get(d)?.more ?? 0) > 0" :count="chipTotals.get(d)?.more ?? 0" /></small>
         </div>
       </nav>
       <p v-if="feedback" role="status">{{ feedback }}</p>

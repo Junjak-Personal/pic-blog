@@ -59,11 +59,11 @@ async function createTrip() {
           <b v-if="p.converted_krw !== null">{{ formatMoney(p.converted_krw, 'KRW') }}</b>
           <template v-else-if="p.totals[0]">
             <b>{{ formatMoney(p.totals[0].amount, p.totals[0].currency) }}</b>
-            <span v-if="p.totals.length > 1" class="more"><span aria-hidden="true">+{{ p.totals.length - 1 }}</span><span class="visually-hidden">외 {{ p.totals.length - 1 }}개 통화</span></span>
+            <MoreCount v-if="p.totals.length > 1" :count="p.totals.length - 1" />
           </template>
         </span>
         <span class="trip-meta">{{ formatRange(p.started_at, p.ended_at) }}</span>
-        <span class="trip-meta trip-count">{{ p.entry_count ? p.entry_count + '건' + (p.converted_krw !== null ? ' · 원화 환산' : '') : '소비 없음' }}</span>
+        <span class="trip-meta trip-count">{{ p.entry_count ? p.entry_count + '건' : '소비 없음' }}<template v-if="p.converted_krw !== null"> · <span :class="{ stale: p.converted_stale }">{{ p.converted_stale ? '환산 뒤 바뀜' : '원화 환산' }}</span></template></span>
       </NuxtLink>
     </main>
   </div>
@@ -86,8 +86,7 @@ h2{font-size:var(--fs-2xl)}
 .trip-amount{display:inline-flex;align-items:baseline;justify-self:end;gap:var(--radius-sm);white-space:nowrap}
 .trip-meta{font-size:var(--fs-sm);color:var(--mid)}
 .trip-count{justify-self:end;white-space:nowrap}
-.more{padding:0 var(--radius-sm);border:thin solid var(--border-control);border-radius:var(--radius-pill);color:var(--mid);font-size:var(--fs-xs);font-weight:600}
-.visually-hidden{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.stale{color:var(--ink);font-weight:600}
 .trip-form{display:grid;gap:var(--topbar-gap)}.actions{justify-content:flex-end}label{display:grid;gap:var(--radius-sm)}
 @media (max-width:900px){.ledger-home{padding:var(--topbar-gap) var(--topbar-x-sm)}}
 </style>

@@ -2,7 +2,7 @@ import type Database from 'better-sqlite3'
 import type { PostDetail, PostSummary } from '#shared/types/db'
 import { editPost, postVersion } from '../utils/post-edit'
 import { editPoint } from '../utils/point-edit'
-import { findLedgerTrip, listLedgerEntries, parseLedgerEntry, saveLedgerEntry } from '../utils/ledger'
+import { conversionOf, currencySums, findLedgerTrip, listLedgerEntries, parseLedgerEntry, saveLedgerEntry } from '../utils/ledger'
 import { CURRENCIES, totalsOf } from '#shared/utils/extras'
 import { expenseCategories, primaryFirst, type LedgerEntry } from '#shared/utils/ledger'
 
@@ -105,7 +105,8 @@ function readLedger(db: Database.Database, slug: string) {
     entries: entries.map((e) => ({ ...e, preparation: Boolean(e.preparation) })),
     totals: primaryFirst(totalsOf(entries), trip.currency),
     // 사람이 넣은 원화 환산 합계(없으면 null). 환율로 계산한 값이 아니다.
-    converted_krw: trip.converted_krw,
+    // converted_stale 이 true 면 넣은 뒤로 소비가 바뀌어 지금 합계와 맞지 않을 수 있다.
+    ...conversionOf(trip, currencySums(db, trip.id)),
   }
 }
 

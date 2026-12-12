@@ -84,7 +84,7 @@ test('추가한 소비는 오래된 순 자리에 들어가고, 포커스를 받
   await expect(page.locator('.summary .totals > span')).toHaveText(['27,480엔', '416,500원'])
 })
 
-test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 소비가 바뀌면 알려 준다', async ({ page }) => {
+test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 금액만 바뀌어도 알려 준다', async ({ page }) => {
   await page.goto(tripUrl)
   await expect(page.getByTestId('ledger-converted')).toHaveCount(0)
   await page.getByTestId('ledger-convert-edit').click()
@@ -93,7 +93,6 @@ test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 소비�
   await page.getByTestId('ledger-convert-save').click()
   expect((await saved).status()).toBe(200)
   await expect(page.getByTestId('ledger-converted')).toHaveText('650,000원')
-  // 넣을 때의 건수(6건)와 지금 건수가 같으면 안내가 없다
   await expect(page.getByText('넣은 뒤로 소비가 바뀌었습니다')).toHaveCount(0)
 
   // 목록 카드는 통화별 합계 대신 환산 합계를 보여 준다
@@ -102,13 +101,23 @@ test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 소비�
   await expect(card.getByTestId(/^ledger-trip-amount-/)).toHaveText('650,000원')
   await expect(card).toContainText('6건 · 원화 환산')
 
-  // 소비를 하나 더하면, 환산 합계는 그대로 두고 바뀌었다고 알린다
+  // 건수는 그대로 두고 금액만 고쳐도(카레 1,350 → 1,400엔) 바뀌었다고 알린다
   await page.goto(tripUrl)
-  await page.getByTestId('ledger-entry-add').click()
-  await page.getByTestId('ledger-amount-input').fill('120')
+  await page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000005').click()
+  await page.getByTestId('ledger-amount-input').fill('1400')
   await page.getByTestId('ledger-entry-save').click()
   await expect(page.getByText('넣은 뒤로 소비가 바뀌었습니다. 넣을 때는 6건이었습니다.')).toBeVisible()
   await expect(page.getByTestId('ledger-converted')).toHaveText('650,000원')
+  await page.goto('/editor/ledger')
+  await expect(page.getByRole('link', { name: new RegExp(SEED.ledger.title) })).toContainText('6건 · 환산 뒤 바뀜')
+
+  // 다시 넣으면 지금 모양이 기준이 되어 안내가 사라진다
+  await page.goto(tripUrl)
+  await page.getByTestId('ledger-convert-edit').click()
+  await page.getByTestId('ledger-convert-input').fill('652000')
+  await page.getByTestId('ledger-convert-save').click()
+  await expect(page.getByTestId('ledger-converted')).toHaveText('652,000원')
+  await expect(page.getByText('넣은 뒤로 소비가 바뀌었습니다')).toHaveCount(0)
 
   // 칸을 비우고 저장하면 지워지고, 목록은 다시 기본 통화 합계로 돌아간다
   await page.getByTestId('ledger-convert-edit').click()
@@ -116,5 +125,12 @@ test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 소비�
   await page.getByTestId('ledger-convert-save').click()
   await expect(page.getByTestId('ledger-converted')).toHaveCount(0)
   await page.goto('/editor/ledger')
-  await expect(page.getByRole('link', { name: new RegExp(SEED.ledger.title) }).getByTestId(/^ledger-trip-amount-/)).toHaveText(/^27,600엔/)
+  await expect(page.getByRole('link', { name: new RegExp(SEED.ledger.title) }).getByTestId(/^ledger-trip-amount-/)).toHaveText(/^27,530엔/)
+})
+
+test('일차 칩도 통화가 섞이면 기본 통화 합계에 「+N」 배지를 붙인다', async ({ page }) => {
+  await page.goto(tripUrl)
+  // 10/3 은 료칸(엔)과 공항 김밥(원)이 섞인 날이다
+  await expect(page.locator('.day-chip').filter({ has: page.getByTestId('ledger-day-open-2026-10-03') }).locator('.day-total'))
+    .toHaveText(/^24,800엔\s*\+1외 1개 통화$/)
 })
