@@ -465,7 +465,7 @@ form { gap: var(--topbar-gap); }
 }
 .money:focus-within { border-color: var(--focus-border); box-shadow: var(--focus-ring); }
 .money :deep([role=spinbutton]) { min-width: 0; width: 100%; padding: 0; background: transparent; color: var(--ink); border: 0; outline: 0; font: inherit; font-size: var(--fs-display); font-weight: 700;  }
-.money :deep(.curtrigger) { width: 8ch; min-width: 8ch; }
+.money :deep(.curtrigger) { min-width: 8ch; } /* 고정 폭을 두지 않는다 — ch 는 글꼴마다 달라 iOS 에서 「J...」로 잘렸다 */
 .categories { min-width: 0; margin: 0; padding: 0; border: 0; }
 .categories :deep(legend) { margin-bottom: var(--radius-sm); color: var(--mid); font-size: var(--fs-md); font-weight: 600; }
 .categories :deep(.jds-choices) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--radius-sm); }
