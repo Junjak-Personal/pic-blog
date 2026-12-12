@@ -32,6 +32,7 @@ test('전체 보기는 「준비」 묶음 다음에 일차 순서로 쌓고, �
     '1일차 · 10/3 토',
     '2일차 · 10/4 일',
     '3일차 · 10/5 월',
+    '일차별 지출',
   ])
   // 기본 통화(엔)가 먼저, 원이 다음 줄
   await expect(page.locator('.summary .totals > span')).toHaveText(['26,500엔', '416,500원'])
@@ -56,6 +57,23 @@ test('준비 탭은 여행 전 소비와 「준비」로 표시한 소비를 한
   await expect(entries).toHaveCount(2)
   await expect(entries.nth(0)).toContainText('왕복 항공권')
   await expect(entries.nth(1)).toContainText('교통 패스')
+})
+
+test('요약 머리는 보기마다 「… 지출 내역 N건」이고, 전체 아래 일차별 막대를 누르면 그날로 간다', async ({ page }) => {
+  await page.goto(tripUrl)
+  await expect(page.getByTestId('ledger-summary-label')).toHaveText(/^전체 지출 내역\s*5건$/)
+
+  // 막대는 기본 통화(엔)만 센다. 같은 날의 원은 막대 밖에 따로 적는다.
+  const chart = page.getByTestId('ledger-daily-chart')
+  await expect(chart.locator('.bar-value')).toHaveText(['24,800엔', '350엔', '1,350엔'])
+  await expect(chart).toContainText('막대에 넣지 않은 다른 통화: 4,500원')
+
+  await page.getByTestId('ledger-daily-bar-2026-10-04').click()
+  await expect(page.getByTestId('ledger-summary-label')).toHaveText(/^10\/04 \(일\) 지출 내역\s*1건$/)
+  await expect(page.getByTestId('ledger-daily-chart')).toHaveCount(0)
+
+  await page.getByTestId('ledger-day-open-prep').click()
+  await expect(page.getByTestId('ledger-summary-label')).toHaveText(/^준비 지출 내역\s*2건$/)
 })
 
 test('모바일에서는 「소비 추가」가 하단에 고정되고 카테고리 막대는 접혀 있다', async ({ page }) => {

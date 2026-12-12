@@ -110,6 +110,11 @@ function isPrep(entry: LedgerEntry) {
 function compact(list: EntryGroup[]) {
   return list.filter(g => g.entries.length)
 }
+/** 요약 머리의 날짜 — 「09/30 (수)」. 칩·묶음 제목(10/3 토)보다 또렷하게 적는다. */
+function summaryDay(day: string) {
+  const weekday = new Date(day + 'T12:00').toLocaleDateString('ko-KR', { weekday: 'short' })
+  return `${day.slice(5, 7)}/${day.slice(8)} (${weekday})`
+}
 function shortDay(day: string) {
   const weekday = new Date(day + 'T12:00').toLocaleDateString('ko-KR', { weekday: 'short' })
   return Number(day.slice(5, 7)) + '/' + Number(day.slice(8)) + ' ' + weekday
@@ -166,6 +171,31 @@ const feedback = ref('')
 const savedId = ref('')
 /** 모바일에서는 막대 목록이 첫 화면을 다 차지해 소비 목록이 밀린다. BottomCta와 같은 폭(≤900px)에서는 접어 둔다. */
 const breakdownOpen = ref(true)
+const summaryLabel = computed(() => filter.value === 'all' ? '전체 지출 내역'
+  : filter.value === 'prep' ? '준비 지출 내역' : `${summaryDay(filter.value)} 지출 내역`)
+/**
+ * 「전체」 아래의 일차별 막대. 막대는 여행 기본 통화만 센다 — 앱은 통화를 환율로 합치지 않는다.
+ * 같은 날의 다른 통화는 막대에 넣지 않고 아래에 따로 적는다. 날짜 묶음·칩과 같은 기준(dayOf)이다.
+ */
+const daily = computed(() => {
+  const entries = data.value?.entries ?? []
+  const bars = dates.value.map((day) => {
+    const amount = entries.filter(e => dayOf(e) === day && e.currency === currency.value).reduce((sum, e) => sum + e.amount, 0)
+    return { day, label: dayLabel(day), short: shortDay(day), amount }
+  })
+  const max = Math.max(0, ...bars.map(b => b.amount))
+  const days = new Set(dates.value)
+  const others = totalsOf(entries.filter(e => days.has(dayOf(e)) && e.currency !== currency.value))
+  return { bars: bars.map(b => ({ ...b, share: max ? b.amount / max : 0 })), others }
+})
+const chartId = useId()
+const ledgerMain = ref<HTMLElement>()
+/** 막대를 누르면 그날 보기로 간다. 차트는 목록 맨 아래라 화면도 위로 올린다. */
+function pickDay(day: string) {
+  filter.value = day
+  feedback.value = ''
+  ledgerMain.value?.scrollTo({ top: 0 })
+}
 /** 원화 환산 합계 — 사람이 직접 넣는 값. 외화 소비가 있거나 이미 넣은 값이 있을 때만 보인다. */
 const converting = ref(false)
 const convertInput = ref<number>()
@@ -256,7 +286,7 @@ async function link(entry: LedgerEntry) {
 <template>
   <div class="ledger-page" data-ledger-theme data-jds-theme="dark">
   <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" :back="{ to: '/editor/ledger', label: '여행 목록으로' }" />
-  <main class="ledger">
+  <main ref="ledgerMain" class="ledger">
     <p v-if="status === 'pending' && !data" role="status">가계부를 불러오는 중…</p>
     <div v-else-if="status === 'error'" role="alert">가계부를 불러오지 못했습니다. <button class="btn outline" data-testid="ledger-retry-load" @click="refresh()">다시 시도</button></div>
     <template v-else-if="data">
@@ -268,7 +298,7 @@ async function link(entry: LedgerEntry) {
         </div>
         <div class="summary">
           <div>
-            <p class="summary-label">{{ filter === 'all' ? '전체 지출' : filter === 'prep' ? '준비 지출' : '이날의 지출' }} <span>· {{ shown.length }}건</span></p>
+            <p class="summary-label" data-testid="ledger-summary-label">{{ summaryLabel }} <span>{{ shown.length }}건</span></p>
             <strong class="totals"><span v-for="t in totals(shown)" :key="t">{{ t }}</span></strong>
           </div>
           <JdsButton class="btn primary add" data-testid="ledger-entry-add" @click="showEntry()"><Icon :icon="add" aria-hidden="true" /> 소비 추가</JdsButton>
@@ -332,6 +362,20 @@ async function link(entry: LedgerEntry) {
           </div>
         </div>
       </section>
+      <!-- 「전체」에서만: 일차별 흐름. 날짜를 고른 보기에서는 막대 하나라 의미가 없다. -->
+      <section v-if="filter === 'all' && daily.bars.length > 1" class="daily" :aria-labelledby="chartId" data-testid="ledger-daily-chart">
+        <div class="group-heading"><h3 :id="chartId">일차별 지출</h3><strong>{{ currencyName(currency) }} 기준</strong></div>
+        <ol class="bars">
+          <li v-for="b in daily.bars" :key="b.day">
+            <button type="button" class="bar" :aria-label="`${b.label} ${formatMoney(b.amount, currency)} — 그날 보기`" :data-testid="'ledger-daily-bar-' + b.day" @click="pickDay(b.day)">
+              <span class="bar-value">{{ b.amount ? formatMoney(b.amount, currency) : '–' }}</span>
+              <span class="bar-track"><span class="bar-fill" :style="{ '--share': b.share }" /></span>
+              <span class="bar-day">{{ b.short }}</span>
+            </button>
+          </li>
+        </ol>
+        <p v-if="daily.others.length" class="daily-note">막대에 넣지 않은 다른 통화: {{ daily.others.map(t => formatMoney(t.amount, t.currency)).join(' · ') }}</p>
+      </section>
     </template>
 
     <DialogRoot v-model:open="editing">
@@ -348,7 +392,7 @@ async function link(entry: LedgerEntry) {
               <label for="ledger-amount">금액</label>
               <NumberFieldRoot id="ledger-amount" v-model="amount" class="money" locale="ko-KR"
                 :min="0" :max="MAX_AMOUNT" :step="0.01" :format-options="{ maximumFractionDigits: 2 }" disable-wheel-change>
-                <NumberFieldInput required aria-required="true" placeholder="0" data-testid="ledger-amount-input" />
+                <NumberFieldInput class="input" required aria-required="true" placeholder="0" data-testid="ledger-amount-input" />
                 <CurrencySelect v-model="form.currency" label="소비 통화" testid="ledger-currency-select" />
               </NumberFieldRoot>
             </div>
@@ -390,6 +434,24 @@ async function link(entry: LedgerEntry) {
 </template>
 
 <style scoped>
+.daily { margin-top: var(--topbar-x); }
+.bars {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(3.5rem, 1fr); gap: var(--radius-sm);
+  margin: 0; padding: var(--topbar-gap); list-style: none; overflow-x: auto;
+  background: var(--s2); border: thin solid var(--hair); border-radius: var(--radius-lg);
+}
+.bar {
+  display: grid; grid-template-rows: auto 7.5rem auto; justify-items: center; gap: var(--radius-sm);
+  inline-size: 100%; padding: var(--radius-sm) 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--mid); cursor: pointer;
+}
+@media (hover: hover) { .bar:hover { background: var(--surface-hover); color: var(--ink); } }
+.bar:focus-visible { outline: medium solid var(--focus-border); outline-offset: .1em; }
+.bar-value { font-size: var(--fs-2xs); font-weight: 600; color: var(--ink); white-space: nowrap; }
+/* 바닥선에서 자라는 얇은 막대 — 끝만 둥글게 */
+.bar-track { display: flex; align-items: flex-end; justify-content: center; inline-size: 100%; border-bottom: thin solid var(--hair); }
+.bar-fill { display: block; inline-size: min(60%, 1.75rem); block-size: calc(var(--share) * 100%); min-block-size: 1px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--acc); }
+.bar-day { font-size: var(--fs-2xs); white-space: nowrap; }
+.daily-note { margin: var(--radius) 0 0; font-size: var(--fs-sm); color: var(--mid); }
 .source-note { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mid); }
 .ledger-page { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
 .ledger {
@@ -508,16 +570,10 @@ async function link(entry: LedgerEntry) {
 form, .field { display: grid; gap: var(--radius-sm); }
 form { gap: var(--topbar-gap); }
 .field, legend { font-size: var(--fs-md); color: var(--mid); font-weight: 600; }
-/* 금액과 통화는 같은 줄의 두 칸이다. 통화가 입력칸 안에 있으면 어디까지가 입력인지 경계가 흐리다. */
-.money { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--radius-sm); }
-.money :deep([role=spinbutton]) {
-  min-width: 0; width: 100%; padding: var(--radius) var(--topbar-gap);
-  background: var(--field); color: var(--ink); border: thin solid var(--border-control); border-radius: var(--radius-lg); outline: 0;
-  font: inherit; font-size: var(--fs-display); font-weight: 700;
-}
-.money :deep([role=spinbutton]:focus) { border-color: var(--focus-border); box-shadow: var(--focus-ring); }
-/* 고정 폭을 두지 않는다 — ch 는 글꼴마다 달라 iOS 에서 「J...」로 잘렸다. 높이는 금액 칸에 맞춘다. */
-.money :deep(.curtrigger) { min-width: 8ch; align-self: stretch; border-radius: var(--radius-lg); }
+/* 금액과 통화는 같은 줄의 두 칸이다. 금액 칸은 사용처 칸과 같은 .input 이고, 통화는 같은 높이로 선다. */
+.money { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--radius-sm); }
+/* 고정 폭을 두지 않는다 — ch 는 글꼴마다 달라 iOS 에서 「J...」로 잘렸다. 최소 폭은 입력 높이 기준이다. */
+.money :deep(.curtrigger) { min-width: calc(var(--field-h) * 2); min-height: var(--field-h); }
 .categories { min-width: 0; margin: 0; padding: 0; border: 0; }
 .categories :deep(legend) { margin-bottom: var(--radius-sm); color: var(--mid); font-size: var(--fs-md); font-weight: 600; }
 .categories :deep(.jds-choices) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--radius-sm); }
@@ -544,10 +600,26 @@ form { gap: var(--topbar-gap); }
   .ledger { padding: var(--topbar-gap) var(--topbar-x-sm) var(--topbar-x); }
   .trip { align-items: stretch; flex-direction: column; gap: var(--topbar-gap); padding: var(--topbar-gap); }
   .summary { justify-content: space-between; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
-  .entry-sheet { width: 100%; top: auto; bottom: 0; transform: translateX(-50%); max-height: 94dvh; padding: var(--topbar-x-sm); padding-bottom: max(var(--topbar-gap), env(safe-area-inset-bottom)); border-radius: var(--radius-xl) var(--radius-xl) 0 0; }
+  /*
+   * 좁은 화면의 시트는 높이를 고정하고 키보드 위에 선다.
+   * - 높이 고정: 입력 ↔ 날짜 화면을 오갈 때 시트 윗변이 오르내리지 않게 한다(내용 높이가 달라 툭 움직였다).
+   *   글자를 칠 때도 그 줄 아래 내용이 바뀌면 바닥에 붙은 시트는 윗변이 움직인다.
+   * - 키보드 위: 셸(editor 레이아웃)은 --vvh 만큼 줄어드는데 body 로 나간 이 시트만 빠져 있었다.
+   *   시트가 키보드 아래로 들어가면 WebKit 이 입력 칸을 보이려고 문서를 밀고, 레이아웃이 되돌린다.
+   */
+  .entry-sheet {
+    display: flex; flex-direction: column;
+    width: 100%; top: auto; transform: translateX(-50%);
+    bottom: max(0px, calc(100dvh - var(--vvh, 100dvh)));
+    height: calc(var(--vvh, 100dvh) - var(--topbar-h-sm)); max-height: none;
+    padding: var(--topbar-x-sm); padding-bottom: max(var(--topbar-gap), env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+  /* 입력·날짜 두 화면 모두 버튼을 시트 바닥에 붙인다 */
+  .entry-sheet > form, .entry-sheet > .picker { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .entry-sheet > form > .dialog-actions, .entry-sheet > .picker :deep(.dialog-actions) { margin-top: auto; }
   .entry { gap: var(--radius); }
   .dates .day { min-height: var(--ds-icon-target); }
-  .money :deep([role=spinbutton]) { font-size: var(--fs-display) !important; }
 }
 /* BottomCta가 보이는 폭(≤900px)과 같은 기준이다. 그 아래에서는 카드 안 버튼을 숨겨 「소비 추가」가 둘로 보이지 않게 한다. */
 @media (max-width: 900px) {
