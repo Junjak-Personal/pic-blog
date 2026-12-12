@@ -32,7 +32,9 @@ Xcode 계정 로그인이 자주 풀리면 App Store Connect API 키로 서명�
 스크립트가 읽는다. 셋 다 없으면 Xcode 계정으로, 일부만 있으면 멈춘다.
 
 `pnpm dev --host 0.0.0.0` 만으로는 Vite 가 `.local` 이름으로 온 요청을 403 으로 막는다.
-`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=<LocalHostName>.local` 을 함께 준다.
+`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS="$(scutil --get LocalHostName | tr '[:upper:]' '[:lower:]').local"`
+을 함께 준다. 🔴 소문자로 적는다 — iOS 는 호스트 이름을 소문자로 바꿔 보내고, Vite 의 허용 비교는
+대소문자를 가린다(맥 이름 그대로 적으면 맥의 curl 은 통과하고 폰만 막힌다).
 
 맥을 `.local` 이름으로 부르는 이유는 `Info.plist` 의 `NSAllowsLocalNetworking` 이 정확히
 그 경우만 열어주기 때문이다 — `192.168.x.x` 같은 사설 IP 는 그 예외에 들지 않는다.
