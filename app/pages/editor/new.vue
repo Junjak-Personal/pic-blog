@@ -190,6 +190,14 @@ async function onBack() {
       </button>
     </BottomCta>
 
+    <!-- 모바일 1단계 시작: 사진 선택도 다른 단계처럼 엄지가 닿는 아래에 둔다 -->
+    <BottomCta v-else-if="flow.stage.value === 'idle'">
+      <button type="button" class="btn primary mono" data-testid="new-pick-bottom" @click="pick()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
+        사진 선택
+      </button>
+    </BottomCta>
+
     <!-- 모바일: 확정은 화면 아래에서. 반경 슬라이더를 만지다 바로 누르는 흐름이다 -->
     <BottomCta
       v-else-if="flow.stage.value === 'preview'"
@@ -202,21 +210,18 @@ async function onBack() {
     </BottomCta>
 
     <!-- 1단계 — 파일 선택 -->
-    <section v-if="flow.stage.value === 'idle'" class="empty stage-entry">
+    <section v-if="flow.stage.value === 'idle'" class="empty stage-entry idle">
       <span class="empty-icon">
         <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg>
       </span>
       <h3>사진을 선택하세요</h3>
-      <p>사진의 위치와 촬영 시간으로 여행 경로를 만듭니다. 사진을 선택해 시작하세요.</p>
-      <button type="button" class="btn primary mono big" @click="pick()">
+      <p>사진의 위치와 촬영 시간으로 여행 경로를 만듭니다.</p>
+      <button type="button" class="btn primary mono big wide-only" @click="pick()">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /><path d="M7 9l5 -5l5 5" /><path d="M12 4l0 12" /></svg>
         사진 선택
       </button>
-      <!-- 고르고 나서 한참 조용한 구간이 있다 — 왜 그런지 미리 말해둔다 -->
-      <p class="mono pick-hint">
-        한 번에 {{ MAX_PER_SELECTION }}장까지 · 아이폰은 사진첩에서 옮기는 데 시간이 걸립니다.
-        고른 뒤 화면이 잠시 조용해도 기다려 주세요.
-      </p>
+      <!-- 아이폰 Safari 는 고른 뒤 OS 가 사진을 넘겨줄 때까지 진행률을 그릴 수 없다 — 미리 말해둔다 -->
+      <p class="mono pick-hint">한 번에 {{ MAX_PER_SELECTION }}장까지 고를 수 있습니다. 사진이 많으면 가져오는 데 잠시 걸립니다.</p>
     </section>
 
     <!--
@@ -729,6 +734,9 @@ async function onBack() {
   /* 셸이 overflow: hidden 이라 문서 스크롤이 없다 — 짧은 화면(가로 모드 등)에서
      내용이 넘치면 여기서 굴러야 잘리지 않는다 */
   overflow-y: auto;
+  /* 한글이 단어 중간(「사진/을」)에서 끊기지 않게 한다 */
+  word-break: keep-all;
+  text-wrap: pretty;
 }
 .empty-icon {
   display: grid;
@@ -798,7 +806,12 @@ async function onBack() {
      남기면(.on 은 완료도 포함한다) 390px 에서 4번째 동그라미가 화면 밖으로 밀린다 */
   .step-label:not(.now) { display: none; }
   .step-rule { width: 12px; margin: 0 6px; }
+  /* 우측 묶음이 비는 폭이라 단계바를 오른쪽 끝으로 밀 이유가 없다 — ← 바로 옆에 둔다 */
+  .topbar { justify-content: flex-start; }
+  .steps { margin-left: 0; }
   .wide-only { display: none; }
+  /* 1단계 시작은 하단 CTA 가 있다 — 가운데 내용이 그 뒤에 가리지 않게 한다 */
+  .empty.idle { padding-bottom: calc(var(--cta-h, 0px) + var(--topbar-gap)); }
   /* 확정은 하단 CTA, 뒤로는 좌측 ← 로 갔다 — 우측 묶음은 모바일에서 빈다 */
   .top-actions { display: none; }
   /* 하단 CTA 에 가리지 않게 목록 끝을 비운다 */
