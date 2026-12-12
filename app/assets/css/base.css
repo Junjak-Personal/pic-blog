@@ -500,3 +500,23 @@ img.bad {
 }
 
 .flabel { font-family: var(--font-body); font-size: var(--fs-sm); color: var(--mid); }
+
+/*
+ * 페이지 머리의 아이콘 버튼 — 상자 없이 아이콘만 둔다(EditorListHeader 의 .icon-action 과 같은 모양).
+ * 누를 수 있다는 표시는 hover·누름 면이 한다. 터치에서는 탭한 뒤 :hover 가 남으므로 마우스일 때만 칠한다.
+ */
+.head-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--ds-icon-target, var(--field-h));
+  height: var(--ds-icon-target, var(--field-h));
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--mid);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+@media (hover: hover) { .head-icon:hover { background: var(--surface-hover); color: var(--ink); } }
+.head-icon:active { background: var(--selected); }
+.head-icon:focus-visible { outline: medium solid var(--focus-border); outline-offset: .1em; }

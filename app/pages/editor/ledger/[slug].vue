@@ -15,7 +15,6 @@ import lodging from '@iconify-icons/material-symbols/hotel-outline'
 import sights from '@iconify-icons/material-symbols/museum-outline'
 import other from '@iconify-icons/material-symbols/category-outline'
 import unclassified from '@iconify-icons/material-symbols/label-off-outline'
-import trips from '@iconify-icons/material-symbols/luggage-outline'
 import journal from '@iconify-icons/material-symbols/menu-book-outline'
 import add from '@iconify-icons/material-symbols/add'
 import check from '@iconify-icons/material-symbols/check'
@@ -44,7 +43,7 @@ const filter = ref('all')
 const currency = computed<CurrencyCode>(() => data.value?.trip.currency ?? DEFAULT_CURRENCY)
 const tripStart = computed(() => data.value?.trip.start_date ?? '')
 const headerActions = computed(() => {
-  const actions: EditorHeaderAction[] = [{ kind: 'link', to: '/editor/ledger', label: '여행 목록', icon: trips, testId: 'ledger-trips-open' }]
+  const actions: EditorHeaderAction[] = []
   if (data.value) actions.push({ kind: 'link', to: '/editor/' + slug, label: '여행 글 열기', icon: journal, testId: 'ledger-journal-open' })
   return actions
 })
@@ -256,7 +255,7 @@ async function link(entry: LedgerEntry) {
 </script>
 <template>
   <div class="ledger-page" data-ledger-theme data-jds-theme="dark">
-  <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" />
+  <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" :back="{ to: '/editor/ledger', label: '여행 목록으로' }" />
   <main class="ledger">
     <p v-if="status === 'pending' && !data" role="status">가계부를 불러오는 중…</p>
     <div v-else-if="status === 'error'" role="alert">가계부를 불러오지 못했습니다. <button class="btn outline" data-testid="ledger-retry-load" @click="refresh()">다시 시도</button></div>

@@ -17,13 +17,16 @@ defineProps<{
   title: string
   homeTestId: string
   actions: readonly EditorHeaderAction[]
+  /** 안쪽 화면(가계부 → 여행)은 로고 대신 «위»로 가는 ‹ 를 둔다. 없으면 홈 로고다. */
+  back?: { to: string; label: string }
 }>()
 </script>
 
 <template>
   <AppHeader class="list-header" :title="title" data-ledger-theme data-jds-theme="dark">
     <template #leading>
-      <Tooltip content="pic·blog 홈" side="bottom" align="start">
+      <AppBack v-if="back" always :fallback="back.to" :label="back.label" />
+      <Tooltip v-else content="pic·blog 홈" side="bottom" align="start">
         <NuxtLink to="/" class="home" aria-label="pic·blog 홈" :data-testid="homeTestId">
           <BrandMark />
         </NuxtLink>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { EditorHeaderAction } from '~/components/EditorListHeader.vue'
-import journal from '@iconify-icons/material-symbols/library-books-outline'
 import add from '@iconify-icons/material-symbols/add'
 import { DEFAULT_CURRENCY, formatMoney, type CurrencyCode } from '#shared/utils/extras'
 import { formatRange, localIso } from '#shared/utils/format'
@@ -15,7 +14,6 @@ const currency = ref<CurrencyCode>(DEFAULT_CURRENCY)
 const busy = ref(false)
 const error = ref('')
 const headerActions = [
-  { kind: 'link', to: '/editor', label: '기록 관리', icon: journal, testId: 'ledger-editor-open' },
   { kind: 'button', activate: newTrip, label: '새 여행', icon: add, testId: 'ledger-trip-add', primary: true },
 ] satisfies EditorHeaderAction[]
 
@@ -39,7 +37,7 @@ async function createTrip() {
 </script>
 <template>
   <div class="ledger-page">
-    <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" />
+    <EditorListHeader title="여행 가계부" home-test-id="ledger-home-open" :actions="headerActions" :back="{ to: '/editor', label: '기록 관리로' }" />
     <main class="ledger-home">
       <form v-if="open" class="trip-form" @submit.prevent="createTrip">
         <h2>새 여행</h2>

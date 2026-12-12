@@ -134,3 +134,11 @@ test('일차 칩도 통화가 섞이면 기본 통화 합계에 「+N」 배지�
   await expect(page.locator('.day-chip').filter({ has: page.getByTestId('ledger-day-open-2026-10-03') }).locator('.day-total'))
     .toHaveText(/^24,800엔\s*\+1외 1개 통화$/)
 })
+
+test('가계부 머리의 ‹ 는 로고 대신 한 단계 위(여행 → 여행 목록 → 기록 관리)로 간다', async ({ page }) => {
+  await page.goto(tripUrl)
+  await page.getByRole('button', { name: '여행 목록으로' }).click()
+  await expect(page).toHaveURL(/\/editor\/ledger$/)
+  await page.getByRole('button', { name: '기록 관리로' }).click()
+  await expect(page).toHaveURL(/\/editor$/)
+})

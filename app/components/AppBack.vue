@@ -74,7 +74,8 @@ function back() {
   color: var(--mid);
   cursor: pointer;
 }
-.appback.always:hover { background: rgb(var(--acc-rgb) / 0.12); color: var(--ink); }
+/* 터치에서는 탭한 뒤 :hover 가 풀리지 않아 면이 남는다 — 마우스가 있을 때만 칠한다 */
+@media (hover: hover) { .appback.always:hover { background: rgb(var(--acc-rgb) / 0.12); color: var(--ink); } }
 
 @media (max-width: 900px) {
   .appback {

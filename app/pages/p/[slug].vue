@@ -404,9 +404,8 @@ useHead(() => ({
         </div>
 
         <!-- 넓은 화면 — 헤더 가장 오른쪽 -->
-        <NuxtLink v-if="loggedIn" :to="`/editor/${slug}`" class="btn ghost edit-link wide-only">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" /></svg>
-          기록 편집
+        <NuxtLink v-if="loggedIn" :to="`/editor/${slug}`" class="head-icon edit-link wide-only" aria-label="기록 편집" title="기록 편집">
+          <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" /><path d="M13.5 6.5l4 4" /></svg>
         </NuxtLink>
       </div>
     </header>

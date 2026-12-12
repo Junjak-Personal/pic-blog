@@ -170,7 +170,7 @@ async function action(kind: 'apply' | 'undo' | 'cancel') {
 <template>
   <div class="ai-page">
     <header class="ai-header">
-      <NuxtLink :to="`/editor/${slug}`" class="btn" data-testid="photo-ai-back">편집으로</NuxtLink>
+      <AppBack always :fallback="`/editor/${slug}`" label="편집으로" data-testid="photo-ai-back" />
       <h1>AI로 사진 기록 정리</h1>
     </header>
     <main class="ai-content">
