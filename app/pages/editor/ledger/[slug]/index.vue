@@ -84,6 +84,9 @@ const groups = computed(() => {
   return compact(result)
 })
 const shown = computed(() => groups.value.flatMap(g => g.entries))
+/** 통화별 지출 — 보기 안의 통화마다 합계와 건수. 통화끼리 더하지 않는다(앱은 환율로 합치지 않는다). */
+const byCurrency = computed(() => primaryFirst(totalsOf(shown.value), currency.value)
+  .map(t => ({ ...t, count: shown.value.filter(e => e.currency === t.currency).length })))
 /** 통화를 섞어 더하지 않는다. 통화마다 카테고리 비율을 따로 보여 준다. */
 const breakdown = computed(() => {
   const byCurrency = new Map<CurrencyCode, Map<Category, number>>()
@@ -149,8 +152,6 @@ function percent(share: number) {
 }
 const busy = ref(false)
 const feedback = ref('')
-/** 모바일에서는 막대 목록이 첫 화면을 다 차지해 소비 목록이 밀린다. BottomCta와 같은 폭(≤900px)에서는 접어 둔다. */
-const breakdownOpen = ref(true)
 const summaryLabel = computed(() => filter.value === 'all' ? '전체 지출 내역'
   : filter.value === 'prep' ? '준비 지출 내역' : `${summaryDay(filter.value)} 지출 내역`)
 /**
@@ -184,7 +185,6 @@ const showConvert = computed(() => !!data.value && filter.value === 'all'
   && (data.value.trip.converted_krw !== null || data.value.entries.some(e => e.currency !== 'KRW')))
 /** 넣은 뒤로 소비(건수·통화별 합계)가 바뀌었는지는 서버가 판정한다. */
 const convertStale = computed(() => data.value?.trip.converted_stale ?? false)
-onMounted(() => { breakdownOpen.value = !matchMedia('(max-width: 900px)').matches })
 /** 소비 추가·수정은 따로 된 페이지다 (entry.vue). 보던 보기를 넘겨 돌아올 자리를 알린다. */
 function showEntry(entry?: LedgerEntry) {
   const query: Record<string, string> = { day: filter.value }
@@ -272,16 +272,6 @@ async function link(entry: LedgerEntry) {
           <p v-if="convertStale && !converting" class="convert-stale" role="status">넣은 뒤로 소비가 바뀌었습니다.<template v-if="data.trip.converted_count !== null"> 넣을 때는 {{ data.trip.converted_count }}건이었습니다.</template></p>
           <p v-if="convertError" class="convert-error" role="alert">{{ convertError }}</p>
         </div>
-        <details v-if="breakdown.length" class="breakdown" :open="breakdownOpen" @toggle="breakdownOpen = ($event.target as HTMLDetailsElement).open">
-          <summary data-testid="ledger-breakdown-toggle">카테고리별 지출</summary>
-          <ul v-for="b in breakdown" :key="b.currency" class="shares" :aria-label="currencyName(b.currency) + ' 카테고리별 지출'">
-            <li v-for="r in b.rows" :key="r.category" class="share">
-              <span class="share-name"><Icon :icon="categoryIcons[r.category]" aria-hidden="true" />{{ r.category }}</span>
-              <span class="share-track" aria-hidden="true"><span class="share-bar" :style="{ '--share': r.share }" /></span>
-              <span class="share-value">{{ formatMoney(r.amount, b.currency) }} <small>{{ percent(r.share) }}</small></span>
-            </li>
-          </ul>
-        </details>
       </header>
       <nav class="dates" aria-label="소비 날짜">
         <div v-for="d in ['all', 'prep', ...dates]" :key="d" class="day-chip">
@@ -308,20 +298,51 @@ async function link(entry: LedgerEntry) {
           </div>
         </div>
       </section>
-      <!-- 「전체」에서만: 일차별 흐름. 날짜를 고른 보기에서는 막대 하나라 의미가 없다. -->
-      <section v-if="filter === 'all' && daily.bars.length > 1" class="daily" :aria-labelledby="chartId" data-testid="ledger-daily-chart">
-        <div class="group-heading"><h3 :id="chartId">일차별 지출</h3><strong>{{ currencyName(currency) }} 기준</strong></div>
-        <ol class="bars">
-          <li v-for="b in daily.bars" :key="b.day">
-            <button type="button" class="bar" :aria-label="`${b.label} ${formatMoney(b.amount, currency)} — 그날 보기`" :data-testid="'ledger-daily-bar-' + b.day" @click="pickDay(b.day)">
-              <span class="bar-value">{{ b.amount ? formatMoney(b.amount, currency) : '–' }}</span>
-              <span class="bar-track"><span class="bar-fill" :style="{ '--share': b.share }" /></span>
-              <span class="bar-day">{{ b.short }}</span>
-            </button>
-          </li>
-        </ol>
-        <p v-if="daily.others.length" class="daily-note">막대에 넣지 않은 다른 통화: {{ daily.others.map(t => formatMoney(t.amount, t.currency)).join(' · ') }}</p>
-      </section>
+      <!--
+        지출 분석 — 목록 아래, 통화별 → 카테고리별 → 일자별 순. 보기(전체·준비·날짜)마다 그 보기의 소비로 센다.
+        일자별은 「전체」에서만: 날짜를 고른 보기에서는 막대 하나라 의미가 없다.
+      -->
+      <div v-if="shown.length" class="analysis" data-testid="ledger-analysis">
+        <section class="panel" :aria-labelledby="chartId + '-currency'" data-testid="ledger-by-currency">
+          <div class="group-heading"><h3 :id="chartId + '-currency'">통화별 지출</h3></div>
+          <ul class="card currency-rows">
+            <li v-for="c in byCurrency" :key="c.currency" class="currency-row">
+              <span class="currency-name">{{ currencyName(c.currency) }}</span>
+              <strong>{{ formatMoney(c.amount, c.currency) }}</strong>
+              <small>{{ c.count }}건</small>
+            </li>
+          </ul>
+        </section>
+        <section v-if="breakdown.length" class="panel" :aria-labelledby="chartId + '-category'" data-testid="ledger-by-category">
+          <div class="group-heading"><h3 :id="chartId + '-category'">카테고리별 지출</h3></div>
+          <div class="card">
+            <!-- 통화가 둘 이상이면 비율도 통화마다 따로다 — 어느 통화 묶음인지 적는다 -->
+            <div v-for="b in breakdown" :key="b.currency" class="share-group">
+              <p v-if="breakdown.length > 1" class="share-currency" aria-hidden="true">{{ currencyName(b.currency) }}</p>
+              <ul class="shares" :aria-label="currencyName(b.currency) + ' 카테고리별 지출'">
+                <li v-for="r in b.rows" :key="r.category" class="share">
+                  <span class="share-name"><Icon :icon="categoryIcons[r.category]" aria-hidden="true" />{{ r.category }}</span>
+                  <span class="share-track" aria-hidden="true"><span class="share-bar" :style="{ '--share': r.share }" /></span>
+                  <span class="share-value">{{ formatMoney(r.amount, b.currency) }} <small>{{ percent(r.share) }}</small></span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+        <section v-if="filter === 'all' && daily.bars.length > 1" class="panel daily" :aria-labelledby="chartId" data-testid="ledger-daily-chart">
+          <div class="group-heading"><h3 :id="chartId">일자별 지출</h3><strong>{{ currencyName(currency) }} 기준</strong></div>
+          <ol class="card bars">
+            <li v-for="b in daily.bars" :key="b.day">
+              <button type="button" class="bar" :aria-label="`${b.label} ${formatMoney(b.amount, currency)} — 그날 보기`" :data-testid="'ledger-daily-bar-' + b.day" @click="pickDay(b.day)">
+                <span class="bar-value">{{ b.amount ? formatMoney(b.amount, currency) : '–' }}</span>
+                <span class="bar-track"><span class="bar-fill" :style="{ '--share': b.share }" /></span>
+                <span class="bar-day">{{ b.short }}</span>
+              </button>
+            </li>
+          </ol>
+          <p v-if="daily.others.length" class="daily-note">막대에 넣지 않은 다른 통화: {{ daily.others.map(t => formatMoney(t.amount, t.currency)).join(' · ') }}</p>
+        </section>
+      </div>
     </template>
 
   </main>
@@ -333,12 +354,17 @@ async function link(entry: LedgerEntry) {
 </template>
 
 <style scoped>
-.daily { margin-top: var(--topbar-x); }
-.bars {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(3.5rem, 1fr); gap: var(--radius-sm);
-  margin: 0; padding: var(--topbar-gap); list-style: none; overflow-x: auto;
-  background: var(--s2); border: thin solid var(--hair); border-radius: var(--radius-lg);
-}
+.analysis { margin-top: var(--topbar-x); padding-top: var(--topbar-x); border-top: thin solid var(--hair); }
+.panel + .panel { margin-top: var(--topbar-x); }
+/* 분석 카드는 목록 카드·요약 카드와 같은 면이다 — 따로 놀지 않게 같은 바탕·테두리·모서리 */
+.card { margin: 0; padding: var(--topbar-gap); list-style: none; background: var(--s2); border: thin solid var(--hair); border-radius: var(--radius-lg); }
+.currency-rows { display: grid; gap: var(--radius); }
+.currency-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.5em; align-items: baseline; gap: var(--topbar-gap); }
+.currency-row + .currency-row { border-top: thin solid var(--hair-soft); padding-top: var(--radius); }
+.currency-name { color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
+.currency-row strong { font-size: var(--fs-lg); }
+.currency-row small { color: var(--mid); font-size: var(--fs-sm); text-align: right; }
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(3.5rem, 1fr); gap: var(--radius-sm); overflow-x: auto; }
 .bar {
   display: grid; grid-template-rows: auto 7.5rem auto; justify-items: center; gap: var(--radius-sm);
   inline-size: 100%; padding: var(--radius-sm) 0; border: 0; border-radius: var(--radius); background: transparent; color: var(--mid); cursor: pointer;
@@ -392,14 +418,13 @@ async function link(entry: LedgerEntry) {
 .convert-actions { display: flex; justify-content: flex-end; gap: var(--radius-sm); }
 .convert-stale, .convert-error { flex: 1 0 100%; margin: 0; font-size: var(--fs-sm); color: var(--mid); }
 .convert-error { color: var(--danger); }
-.breakdown { flex: 1 0 100%; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
-.breakdown summary { width: fit-content; cursor: pointer; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
 .shares {
   /* 통화마다 목록이 따로라 열 너비를 고정해야 막대 시작점이 맞는다. */
   display: grid; grid-template-columns: 5em minmax(0, 1fr) minmax(8.5em, max-content); align-items: center;
-  gap: var(--radius-sm) var(--topbar-gap); margin: var(--radius) 0 0; padding: 0; list-style: none;
+  gap: var(--radius-sm) var(--topbar-gap); margin: 0; padding: 0; list-style: none;
 }
-.shares + .shares { border-top: thin solid var(--hair-soft); padding-top: var(--radius); }
+.share-group + .share-group { margin-top: var(--topbar-gap); border-top: thin solid var(--hair-soft); padding-top: var(--topbar-gap); }
+.share-currency { margin: 0 0 var(--radius); color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
 .share { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; font-size: var(--fs-sm); }
 .share-name { display: inline-flex; align-items: center; gap: var(--radius-sm); color: var(--mid); }
 .share-name svg { font-size: var(--ds-icon-inline); color: var(--acc); }

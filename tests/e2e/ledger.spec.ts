@@ -32,7 +32,9 @@ test('전체 보기는 「준비」 묶음 다음에 일차 순서로 쌓고, �
     '1일차 · 10/3 토',
     '2일차 · 10/4 일',
     '3일차 · 10/5 월',
-    '일차별 지출',
+    '통화별 지출',
+    '카테고리별 지출',
+    '일자별 지출',
   ])
   // 기본 통화(엔)가 먼저, 원이 다음 줄
   await expect(page.locator('.summary .totals > span')).toHaveText(['26,500엔', '416,500원'])
@@ -52,7 +54,7 @@ test('전체 보기는 「준비」 묶음 다음에 일차 순서로 쌓고, �
 test('준비 탭은 여행 전 소비와 「준비」로 표시한 소비를 한 묶음으로 보여 준다', async ({ page }) => {
   await page.goto(tripUrl)
   await page.getByTestId('ledger-day-open-prep').click()
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['준비'])
+  await expect(page.locator('.day-group h3')).toHaveText(['준비'])
   const entries = group(page, '준비').getByRole('button')
   await expect(entries).toHaveCount(2)
   await expect(entries.nth(0)).toContainText('왕복 항공권')
@@ -76,12 +78,29 @@ test('요약 머리는 보기마다 「… 지출 내역 N건」이고, 전체 �
   await expect(page.getByTestId('ledger-summary-label')).toHaveText(/^준비 지출 내역\s*2건$/)
 })
 
-test('모바일에서는 「소비 추가」가 하단에 고정되고 카테고리 막대는 접혀 있다', async ({ page }) => {
+test('모바일에서는 「소비 추가」가 하단에 고정된다', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 })
   await page.goto(tripUrl)
   await expect(page.getByTestId('ledger-entry-add-bottom')).toBeVisible()
   await expect(page.getByTestId('ledger-entry-add')).toBeHidden()
-  await expect(page.locator('details.breakdown')).not.toHaveAttribute('open', '')
+})
+
+test('지출 분석은 목록 아래 통화별 → 카테고리별 → 일자별 순이고, 날짜·준비 보기에도 있다(일자별 제외)', async ({ page }) => {
+  await page.goto(tripUrl)
+  const analysis = page.getByTestId('ledger-analysis')
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['통화별 지출', '카테고리별 지출', '일자별 지출'])
+  // 통화마다 합계와 건수 — 기본 통화(엔)가 먼저
+  await expect(page.getByTestId('ledger-by-currency').locator('li')).toHaveText([/^엔.*26,500엔\s*3건$/, /^원.*416,500원\s*2건$/])
+  // 목록(마지막 날 묶음)보다 아래에 있다
+  const listBottom = (await group(page, '3일차 · 10/5 월').boundingBox())!.y
+  expect((await analysis.boundingBox())!.y).toBeGreaterThan(listBottom)
+
+  await page.getByTestId('ledger-day-open-2026-10-03').click()
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['통화별 지출', '카테고리별 지출'])
+  await expect(page.getByTestId('ledger-by-currency').locator('li')).toHaveText([/24,800엔\s*1건$/, /4,500원\s*1건$/])
+
+  await page.getByTestId('ledger-day-open-prep').click()
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['통화별 지출', '카테고리별 지출'])
 })
 
 test('추가한 소비는 오래된 순 자리에 들어가고, 포커스를 받고, 새로고침 뒤에도 남는다', async ({ page }) => {
