@@ -186,3 +186,22 @@ test('가계부 머리의 ‹ 는 로고 대신 한 단계 위(여행 → 여행
   await page.getByRole('button', { name: '기록 관리로' }).click()
   await expect(page).toHaveURL(/\/editor$/)
 })
+
+test('좁은 화면에서는 저장·취소와 날짜의 취소·적용이 하단 CTA 에 있고, 그 버튼으로 저장된다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto(tripUrl)
+  await page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000003').click()
+  await expect(page.getByTestId('ledger-entry-save')).toBeHidden()
+  await expect(page.getByTestId('ledger-entry-save-bottom')).toBeVisible()
+
+  await page.getByTestId('ledger-datetime-open').click()
+  await expect(page.getByTestId('ledger-date-apply')).toBeHidden()
+  await page.getByTestId('ledger-date-apply-bottom').click()
+  await expect(page.getByTestId('ledger-entry-save-bottom')).toBeVisible()
+
+  await page.getByTestId('ledger-item-input').fill('료칸 1박 (조식)')
+  const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/entries/'))
+  await page.getByTestId('ledger-entry-save-bottom').click()
+  expect((await saved).status()).toBe(200)
+  await expect(page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000003')).toContainText('료칸 1박 (조식)')
+})

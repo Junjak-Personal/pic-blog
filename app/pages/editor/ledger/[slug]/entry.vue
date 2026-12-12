@@ -13,6 +13,7 @@
  */
 import { NumberFieldRoot, NumberFieldInput, CheckboxRoot, CheckboxIndicator } from 'reka-ui'
 import { Button as JdsButton, ChoiceGroup } from '@junjak-personal/design-system-vue'
+import BottomCta from '~/components/BottomCta.vue'
 import { expenseCategories, type LedgerEntry } from '#shared/utils/ledger'
 import { DEFAULT_CURRENCY, MAX_AMOUNT, MAX_ITEM, type CurrencyCode } from '#shared/utils/extras'
 import { formatDateTime, localIso } from '#shared/utils/format'
@@ -125,7 +126,7 @@ async function save() {
       </p>
       <template v-else-if="data">
         <LedgerDateTime v-if="choosingDate" v-model="form.spent_at" :trip-start="data.trip.start_date" :trip-end="data.trip.end_date" @close="closeDate" />
-        <form v-else novalidate @submit.prevent="save">
+        <form v-else id="ledger-entry-form" novalidate @submit.prevent="save">
           <div class="field">
             <label for="ledger-amount">금액</label>
             <NumberFieldRoot id="ledger-amount" v-model="amount" class="money" locale="ko-KR"
@@ -155,19 +156,24 @@ async function save() {
             <label for="ledger-preparation">준비 탭에도 표시</label>
           </div>
           <p v-if="error" role="alert">{{ error }}</p>
-          <div class="dialog-actions">
+          <div class="dialog-actions inline-actions">
             <NuxtLink :to="backTo" replace class="btn outline foot" data-testid="ledger-entry-cancel">취소</NuxtLink>
             <JdsButton type="submit" class="btn primary foot" :disabled="busy" data-testid="ledger-entry-save">저장</JdsButton>
           </div>
         </form>
       </template>
     </main>
+    <!-- 좁은 화면: 저장·취소는 엄지가 닿는 아래에. 날짜 화면은 LedgerDateTime 이 제 CTA 를 낸다 -->
+    <BottomCta v-if="data && !choosingDate && !(editId && !existing)">
+      <NuxtLink :to="backTo" replace class="btn outline" data-testid="ledger-entry-cancel-bottom">취소</NuxtLink>
+      <button type="submit" form="ledger-entry-form" class="btn primary" :disabled="busy" data-testid="ledger-entry-save-bottom">저장</button>
+    </BottomCta>
   </div>
 </template>
 
 <style scoped>
 /* editor 셸 규칙: 페이지는 넘치지 않고, 본문 한 칸만 굴러간다 (layouts/editor.vue) */
-.entry-page { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; color: var(--ink); }
+.entry-page { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; color: var(--ink); }
 .entry-head {
   display: flex; align-items: center; gap: var(--radius-sm);
   min-height: var(--topbar-h); padding: 0 var(--topbar-x); border-bottom: thin solid var(--hair);
@@ -211,8 +217,13 @@ form { gap: var(--topbar-gap); }
 .checkbox[data-state=checked] { background: var(--checked-fill); color: var(--checked-text); border-color: var(--checked-fill); }
 .checkbox svg { display: block; font-size: var(--ds-icon-inline); }
 .check label { cursor: pointer; }
+/* BottomCta 가 보이는 폭(≤900px)에서는 안쪽 버튼을 숨기고, 본문 아래를 CTA 높이만큼 비운다 */
+@media (max-width: 900px) {
+  .inline-actions { display: none; }
+  .entry-main { padding-bottom: calc(var(--cta-h, 0px) + var(--topbar-gap)); }
+}
 @media (max-width: 44em) {
   .entry-head { min-height: var(--topbar-h-sm); padding: 0 var(--topbar-x-sm); }
-  .entry-main { padding: var(--topbar-gap) var(--topbar-x-sm); padding-bottom: max(var(--topbar-gap), env(safe-area-inset-bottom)); }
+  .entry-main { padding: var(--topbar-gap) var(--topbar-x-sm) calc(var(--cta-h, 0px) + var(--topbar-gap)); }
 }
 </style>

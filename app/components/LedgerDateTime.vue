@@ -6,6 +6,7 @@ import {
 } from 'reka-ui'
 
 import { Button as JdsButton } from '@junjak-personal/design-system-vue'
+import BottomCta from '~/components/BottomCta.vue'
 import { Icon } from '@iconify/vue'
 import previous from '@iconify-icons/material-symbols/chevron-left'
 import next from '@iconify-icons/material-symbols/chevron-right'
@@ -87,10 +88,15 @@ function apply() {
       <span aria-hidden="true">:</span>
       <ChoiceSelect v-model="minute" :options="minutes" label="분 선택" testid="ledger-minute-select" />
     </div>
-    <div class="dialog-actions">
+    <div class="dialog-actions inline-actions">
       <JdsButton variant="outline" class="btn outline foot" type="button" data-testid="ledger-date-cancel" @click="emit('close')">취소</JdsButton>
       <JdsButton class="btn primary foot" type="button" data-testid="ledger-date-apply" :disabled="choosingMonth" @click="apply">적용</JdsButton>
     </div>
+    <!-- 좁은 화면: 다른 편집 화면처럼 엄지가 닿는 아래에 둔다 (BottomCta 는 ≤900px 에서만 보인다) -->
+    <BottomCta>
+      <button type="button" class="btn outline" data-testid="ledger-date-cancel-bottom" @click="emit('close')">취소</button>
+      <button type="button" class="btn primary" data-testid="ledger-date-apply-bottom" :disabled="choosingMonth" @click="apply">적용</button>
+    </BottomCta>
   </div>
 </template>
 
@@ -111,4 +117,5 @@ function apply() {
 .time-row { display: flex; align-items: center; gap: var(--radius-sm); border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
 .time-row strong { display: inline-flex; gap: var(--radius-sm); align-items: center; margin-inline-end: auto; }
 .time-row :deep(.choice-trigger) { min-width: 8ch; }
+@media (max-width: 900px) { .inline-actions { display: none; } }
 </style>
