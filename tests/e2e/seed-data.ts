@@ -9,7 +9,23 @@ export const SEED = {
    * 기본(자정 · 90분)으로는 포인트 3개, 1일차 끝을 02:00 으로 미루면 앞의 둘이 붙어 2개다.
    */
   days: { id: 4, slug: 'e2e-days', title: 'E2E 일차 경계 기록', photoId: 4 },
+  /** 가계부 spec 전용 — 여행 10/3~10/5, 기본 통화 엔. 사진 id 는 days(4~6) 다음인 7 */
+  ledger: { id: 5, slug: 'e2e-ledger', title: 'E2E 여행 가계부', photoId: 7 },
 } as const
+
+export const LEDGER_TRIP = { start_date: '2026-10-03', end_date: '2026-10-05', currency: 'JPY' } as const
+
+/**
+ * 여행 전 준비 지출 1건(원), 여행 중 원·엔 섞인 날 1일, 여행 중인데 「준비」로도 표시한 소비 1건.
+ * 합계: 엔 26,500 · 원 416,500 · 5건.
+ */
+export const LEDGER_ENTRIES = [
+  { id: '00000000-0000-4000-8000-000000000001', spent_at: '2026-09-20T21:10', item: '왕복 항공권', amount: 412000, currency: 'KRW', category: '교통', preparation: 0 },
+  { id: '00000000-0000-4000-8000-000000000002', spent_at: '2026-10-03T09:40', item: '공항 김밥', amount: 4500, currency: 'KRW', category: '식비', preparation: 0 },
+  { id: '00000000-0000-4000-8000-000000000003', spent_at: '2026-10-03T19:10', item: '료칸 1박', amount: 24800, currency: 'JPY', category: '숙박', preparation: 0 },
+  { id: '00000000-0000-4000-8000-000000000004', spent_at: '2026-10-04T08:15', item: '교통 패스', amount: 350, currency: 'JPY', category: '교통', preparation: 1 },
+  { id: '00000000-0000-4000-8000-000000000005', spent_at: '2026-10-05T12:30', item: '카레', amount: 1350, currency: 'JPY', category: '식비', preparation: 0 },
+] as const
 
 /** SEED.days 의 사진 촬영 시각 — 포인트도 이 순서로 하나씩이다 (기본 규칙으로 묶은 결과) */
 export const DAYS_SHOTS = ['2026-08-22T23:50:00', '2026-08-23T00:20:00', '2026-08-23T10:00:00'] as const

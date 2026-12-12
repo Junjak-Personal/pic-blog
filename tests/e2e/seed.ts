@@ -9,7 +9,7 @@ import { copyFileSync, mkdirSync, rmSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import Database from 'better-sqlite3'
 import { SCHEMA } from '../../server/utils/db.ts'
-import { DAYS_SHOTS, SEED, type SeedPost } from './seed-data.ts'
+import { DAYS_SHOTS, LEDGER_ENTRIES, LEDGER_TRIP, SEED, type SeedPost } from './seed-data.ts'
 
 const root = resolve(import.meta.dirname, '../..')
 const dataDir = resolve(root, process.env.NUXT_DATA_DIR ?? '')
@@ -66,6 +66,14 @@ seedPost(SEED.public, true)
 seedPost(SEED.private, false)
 seedPost(SEED.editable, false)
 seedPost(SEED.days, false, DAYS_SHOTS)
+seedPost(SEED.ledger, false, ['2026-10-03T10:00:00'])
+db.prepare(`INSERT INTO ledger_trip (post_id, start_date, end_date, currency) VALUES (?, ?, ?, ?)`)
+  .run(SEED.ledger.id, LEDGER_TRIP.start_date, LEDGER_TRIP.end_date, LEDGER_TRIP.currency)
+const insertEntry = db.prepare(
+  `INSERT INTO ledger_entry (id, post_id, spent_at, item, amount, currency, category, preparation)
+   VALUES (@id, @post_id, @spent_at, @item, @amount, @currency, @category, @preparation)`,
+)
+for (const entry of LEDGER_ENTRIES) insertEntry.run({ ...entry, post_id: SEED.ledger.id })
 db.close()
 
 console.log(`E2E 시드 완료: ${dataDir}`)
