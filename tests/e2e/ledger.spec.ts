@@ -102,6 +102,32 @@ test('추가한 소비는 오래된 순 자리에 들어가고, 포커스를 받
   await expect(page.locator('.summary .totals > span')).toHaveText(['27,480엔', '416,500원'])
 })
 
+test('소비 추가·수정은 따로 된 페이지이고, 저장·취소하면 보던 날 보기로 돌아온다', async ({ page }) => {
+  await page.goto(tripUrl)
+  await page.getByTestId('ledger-day-open-2026-10-04').click()
+  await expect(page).toHaveURL(/\?day=2026-10-04$/)
+
+  // 추가: 시트가 아니라 페이지로 가고, 날짜는 보던 날이다
+  await page.getByTestId('ledger-entry-add').click()
+  await expect(page).toHaveURL(new RegExp(`/editor/ledger/${SEED.ledger.slug}/entry\\?day=2026-10-04$`))
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('ledger-datetime-open')).toContainText('2026.10.04')
+  await page.getByTestId('ledger-entry-cancel').click()
+  await expect(page).toHaveURL(/\?day=2026-10-04$/)
+  await expect(page.getByTestId('ledger-summary-label')).toHaveText(/^10\/04 \(일\) 지출 내역\s*1건$/)
+
+  // 수정: 고치고 저장하면 그날 보기로 돌아와 알림과 포커스를 받는다
+  await page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000004').click()
+  await expect(page.getByRole('heading', { level: 1, name: '소비 수정' })).toBeVisible()
+  await expect(page.getByTestId('ledger-item-input')).toHaveValue('교통 패스')
+  await page.getByTestId('ledger-item-input').fill('교통 패스 2일권')
+  await page.getByTestId('ledger-entry-save').click()
+  await expect(page).toHaveURL(/\?day=2026-10-04$/)
+  await expect(page.getByRole('status').filter({ hasText: '소비를 저장했습니다.' })).toBeVisible()
+  await expect(page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000004')).toBeFocused()
+  await expect(page.getByTestId('ledger-entry-edit-00000000-0000-4000-8000-000000000004')).toContainText('교통 패스 2일권')
+})
+
 test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 금액만 바뀌어도 알려 준다', async ({ page }) => {
   await page.goto(tripUrl)
   await expect(page.getByTestId('ledger-converted')).toHaveCount(0)
