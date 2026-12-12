@@ -168,6 +168,17 @@ const feedback = ref('')
 const savedId = ref('')
 /** 모바일에서는 막대 목록이 첫 화면을 다 차지해 소비 목록이 밀린다. BottomCta와 같은 폭(≤900px)에서는 접어 둔다. */
 const breakdownOpen = ref(true)
+/** 원화 환산 합계 — 사람이 직접 넣는 값. 외화 소비가 있거나 이미 넣은 값이 있을 때만 보인다. */
+const converting = ref(false)
+const convertInput = ref<number>()
+const convertError = ref('')
+const showConvert = computed(() => !!data.value && filter.value === 'all'
+  && (data.value.trip.converted_krw !== null || data.value.entries.some(e => e.currency !== 'KRW')))
+/** 넣을 때의 건수와 지금 건수가 다르면, 그 합계는 지금 소비를 다 담지 않은 값이다. */
+const convertStale = computed(() => {
+  const trip = data.value?.trip
+  return !!trip && trip.converted_krw !== null && trip.converted_count !== data.value?.entries.length
+})
 onMounted(() => { breakdownOpen.value = !matchMedia('(max-width: 900px)').matches })
 function showEntry(entry?: LedgerEntry) {
   const draft = makeForm()
@@ -218,6 +229,23 @@ function focusSaved(event: Event) {
   event.preventDefault()
   row.focus()
 }
+function startConvert() {
+  convertInput.value = data.value?.trip.converted_krw ?? undefined
+  convertError.value = ''
+  converting.value = true
+}
+/** 칸을 비우고 저장하면 환산 합계를 지운다. */
+async function saveConvert() {
+  if (busy.value) return
+  busy.value = true
+  convertError.value = ''
+  try {
+    await $fetch(endpoint, { method: 'PATCH', body: { converted_krw: convertInput.value ?? null } })
+    await refresh()
+    converting.value = false
+  } catch { convertError.value = '원화 환산 합계를 저장하지 못했습니다. 다시 시도해 주세요.' }
+  finally { busy.value = false }
+}
 async function link(entry: LedgerEntry) {
   if (!point.value || busy.value) return
   busy.value = true
@@ -249,6 +277,29 @@ async function link(entry: LedgerEntry) {
             <strong class="totals"><span v-for="t in totals(shown)" :key="t">{{ t }}</span></strong>
           </div>
           <JdsButton class="btn primary add" data-testid="ledger-entry-add" @click="showEntry()"><Icon :icon="add" aria-hidden="true" /> 소비 추가</JdsButton>
+        </div>
+        <div v-if="showConvert" class="convert">
+          <form v-if="converting" class="convert-form" @submit.prevent="saveConvert">
+            <label for="ledger-convert">원화 환산 합계</label>
+            <NumberFieldRoot id="ledger-convert" v-model="convertInput" class="convert-field" locale="ko-KR"
+              :min="0" :max="MAX_AMOUNT" :step="1" disable-wheel-change>
+              <NumberFieldInput class="input" placeholder="카드 명세서의 원화 금액 (비우면 지움)" data-testid="ledger-convert-input" />
+            </NumberFieldRoot>
+            <div class="convert-actions">
+              <button type="button" class="btn outline" data-testid="ledger-convert-cancel" @click="converting = false">취소</button>
+              <JdsButton type="submit" class="btn primary" :disabled="busy" data-testid="ledger-convert-save">저장</JdsButton>
+            </div>
+          </form>
+          <template v-else>
+            <p class="converted">
+              <span>원화 환산</span>
+              <b v-if="data.trip.converted_krw !== null" data-testid="ledger-converted">{{ formatMoney(data.trip.converted_krw, 'KRW') }}</b>
+              <span v-else class="converted-empty">넣지 않음</span>
+            </p>
+            <button class="btn outline" data-testid="ledger-convert-edit" @click="startConvert">{{ data.trip.converted_krw === null ? '넣기' : '고치기' }}</button>
+          </template>
+          <p v-if="convertStale && !converting" class="convert-stale" role="status">넣은 뒤로 소비가 바뀌었습니다. 넣을 때는 {{ data.trip.converted_count }}건이었습니다.</p>
+          <p v-if="convertError" class="convert-error" role="alert">{{ convertError }}</p>
         </div>
         <details v-if="breakdown.length" class="breakdown" :open="breakdownOpen" @toggle="breakdownOpen = ($event.target as HTMLDetailsElement).open">
           <summary data-testid="ledger-breakdown-toggle">카테고리별 지출</summary>
@@ -360,9 +411,10 @@ async function link(entry: LedgerEntry) {
 .trip, .group-heading, .date { justify-content: space-between; }
 .trip {
   flex-wrap: wrap;
-  background: linear-gradient(110deg, var(--selected), var(--field) 62%);
-  border: thin solid var(--border-control);
-  border-radius: var(--ds-radius-card);
+  /* 앱의 카드 면(기록 관리 행)과 같은 면·테두리. 가계부만 그라데이션을 두면 다른 앱처럼 보인다. */
+  background: var(--s2);
+  border: thin solid var(--hair);
+  border-radius: var(--radius-lg);
   gap: var(--topbar-x);
   padding: var(--topbar-x);
 }
@@ -377,6 +429,14 @@ async function link(entry: LedgerEntry) {
 /* 통화가 섞이면 「49,802엔 · / 434,900원」처럼 끊기지 않게 통화마다 한 줄씩 쌓는다. */
 .totals span { display: block; }
 .group-heading .totals { text-align: right; }
+.convert { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--radius-sm) var(--topbar-gap); border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
+.converted { display: flex; align-items: baseline; gap: var(--radius); margin: 0; font-size: var(--fs-sm); color: var(--mid); }
+.converted b { color: var(--ink); font-size: var(--fs-lg); }
+.converted-empty { color: var(--faint); }
+.convert-form { flex: 1 0 100%; display: grid; gap: var(--radius-sm); font-size: var(--fs-sm); color: var(--mid); }
+.convert-actions { display: flex; justify-content: flex-end; gap: var(--radius-sm); }
+.convert-stale, .convert-error { flex: 1 0 100%; margin: 0; font-size: var(--fs-sm); color: var(--mid); }
+.convert-error { color: var(--danger); }
 .breakdown { flex: 1 0 100%; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
 .breakdown summary { width: fit-content; cursor: pointer; color: var(--mid); font-size: var(--fs-sm); font-weight: 600; }
 .shares {
@@ -436,7 +496,7 @@ async function link(entry: LedgerEntry) {
 .entries, .notice { border: thin solid var(--hair); border-radius: var(--radius-lg); }
 .entries { overflow: hidden; }
 .row + .row { border-top: thin solid var(--hair); }
-.entry { min-width: 0; flex: 1; text-align: left; background: var(--field); color: var(--ink); gap: var(--topbar-gap); padding: var(--topbar-gap); border: 0; }
+.entry { min-width: 0; flex: 1; text-align: left; background: var(--s2); color: var(--ink); gap: var(--topbar-gap); padding: var(--topbar-gap); border: 0; }
 .entry:hover { background: var(--surface-hover); }
 .entry:focus-visible { outline-offset: calc(-1 * var(--radius-sm)); }
 .entry-info { min-width: 0; flex: 1; overflow-wrap: anywhere; }
@@ -453,19 +513,16 @@ async function link(entry: LedgerEntry) {
 form, .field { display: grid; gap: var(--radius-sm); }
 form { gap: var(--topbar-gap); }
 .field, legend { font-size: var(--fs-md); color: var(--mid); font-weight: 600; }
-.money {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: center;
-  gap: var(--radius);
-  padding: var(--radius) var(--topbar-gap);
-  border: thin solid var(--border-control);
-  border-radius: var(--radius-lg);
-  background: var(--field);
+/* 금액과 통화는 같은 줄의 두 칸이다. 통화가 입력칸 안에 있으면 어디까지가 입력인지 경계가 흐리다. */
+.money { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: var(--radius-sm); }
+.money :deep([role=spinbutton]) {
+  min-width: 0; width: 100%; padding: var(--radius) var(--topbar-gap);
+  background: var(--field); color: var(--ink); border: thin solid var(--border-control); border-radius: var(--radius-lg); outline: 0;
+  font: inherit; font-size: var(--fs-display); font-weight: 700;
 }
-.money:focus-within { border-color: var(--focus-border); box-shadow: var(--focus-ring); }
-.money :deep([role=spinbutton]) { min-width: 0; width: 100%; padding: 0; background: transparent; color: var(--ink); border: 0; outline: 0; font: inherit; font-size: var(--fs-display); font-weight: 700;  }
-.money :deep(.curtrigger) { min-width: 8ch; } /* 고정 폭을 두지 않는다 — ch 는 글꼴마다 달라 iOS 에서 「J...」로 잘렸다 */
+.money :deep([role=spinbutton]:focus) { border-color: var(--focus-border); box-shadow: var(--focus-ring); }
+/* 고정 폭을 두지 않는다 — ch 는 글꼴마다 달라 iOS 에서 「J...」로 잘렸다. 높이는 금액 칸에 맞춘다. */
+.money :deep(.curtrigger) { min-width: 8ch; align-self: stretch; border-radius: var(--radius-lg); }
 .categories { min-width: 0; margin: 0; padding: 0; border: 0; }
 .categories :deep(legend) { margin-bottom: var(--radius-sm); color: var(--mid); font-size: var(--fs-md); font-weight: 600; }
 .categories :deep(.jds-choices) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--radius-sm); }

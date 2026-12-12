@@ -181,7 +181,8 @@
   --ds-radius-control: var(--ds-radius-base);
   --ds-radius-card: calc(var(--ds-radius-base) * 1.5);
   --ds-radius-dialog: calc(var(--ds-radius-base) * 2);
-  --ds-field-border: color-mix(in srgb, var(--ink) 50%, var(--field));
+  /* 앱의 입력·버튼 테두리와 같은 값. 본문색 50% 를 섞던 값은 가계부만 테두리가 밝게 튀었다. */
+  --ds-field-border: var(--border-control);
   --ds-icon-compact: .75rem;
   --ds-icon-inline: 1rem;
   --ds-icon-control: 1.25rem;

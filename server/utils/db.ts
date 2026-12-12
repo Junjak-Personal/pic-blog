@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS photo (
 
 CREATE TABLE IF NOT EXISTS ledger_trip (
   post_id INTEGER PRIMARY KEY REFERENCES post(id) ON DELETE CASCADE,
-  start_date TEXT NOT NULL, end_date TEXT NOT NULL, currency TEXT NOT NULL
+  start_date TEXT NOT NULL, end_date TEXT NOT NULL, currency TEXT NOT NULL,
+  converted_krw REAL, converted_count INTEGER
 );
 CREATE TABLE IF NOT EXISTS ledger_entry (
   id TEXT PRIMARY KEY NOT NULL,
@@ -117,6 +118,8 @@ export function useDb() {
   db.pragma('foreign_keys = ON')
   db.exec(SCHEMA)
   addColumnIfMissing(db, 'ledger_entry', 'source_note', 'TEXT')
+  addColumnIfMissing(db, 'ledger_trip', 'converted_krw', 'REAL')
+  addColumnIfMissing(db, 'ledger_trip', 'converted_count', 'INTEGER')
   addColumnIfMissing(db, 'post', 'cluster_radius', 'INTEGER')
   addColumnIfMissing(db, 'post', 'day_settings', `TEXT NOT NULL DEFAULT '[]'`)
   addColumnIfMissing(db, 'point', 'cover_photo_id', 'INTEGER')

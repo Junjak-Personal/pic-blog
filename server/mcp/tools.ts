@@ -104,6 +104,8 @@ function readLedger(db: Database.Database, slug: string) {
     slug: trip.slug, title: trip.title, start_date: trip.start_date, end_date: trip.end_date, currency: trip.currency,
     entries: entries.map((e) => ({ ...e, preparation: Boolean(e.preparation) })),
     totals: primaryFirst(totalsOf(entries), trip.currency),
+    // 사람이 넣은 원화 환산 합계(없으면 null). 환율로 계산한 값이 아니다.
+    converted_krw: trip.converted_krw,
   }
 }
 

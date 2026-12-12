@@ -52,12 +52,18 @@ async function createTrip() {
       <p v-if="status==='pending'" role="status">여행을 불러오는 중…</p>
       <div v-else-if="status==='error'" role="alert">여행을 불러오지 못했습니다. <button class="btn outline" data-testid="ledger-list-retry" @click="refresh()">다시 시도</button></div>
       <p v-else-if="!posts?.length">아직 여행이 없습니다. 새 여행을 만들어 첫 소비를 기록하세요.</p>
+      <!-- 두 줄 고정: 제목 | 금액 / 기간 | 건수. 통화가 몇 개든 카드 높이가 같다. -->
       <NuxtLink v-for="(p,i) in posts" :key="p.id" :to="'/editor/ledger/'+p.slug" class="trip" :data-testid="'ledger-trip-open-'+i">
-        <span class="trip-name"><b>{{p.title}}</b><span>{{formatRange(p.started_at,p.ended_at)}}</span></span>
-        <span class="trip-sum">
-          <template v-if="p.entry_count"><b v-for="t in p.totals" :key="t.currency">{{ formatMoney(t.amount, t.currency) }}</b><span>{{ p.entry_count }}건</span></template>
-          <span v-else>소비 없음</span>
+        <b class="trip-title">{{ p.title }}</b>
+        <span class="trip-amount" :data-testid="'ledger-trip-amount-'+i">
+          <b v-if="p.converted_krw !== null">{{ formatMoney(p.converted_krw, 'KRW') }}</b>
+          <template v-else-if="p.totals[0]">
+            <b>{{ formatMoney(p.totals[0].amount, p.totals[0].currency) }}</b>
+            <span v-if="p.totals.length > 1" class="more"><span aria-hidden="true">+{{ p.totals.length - 1 }}</span><span class="visually-hidden">외 {{ p.totals.length - 1 }}개 통화</span></span>
+          </template>
         </span>
+        <span class="trip-meta">{{ formatRange(p.started_at, p.ended_at) }}</span>
+        <span class="trip-meta trip-count">{{ p.entry_count ? p.entry_count + '건' + (p.converted_krw !== null ? ' · 원화 환산' : '') : '소비 없음' }}</span>
       </NuxtLink>
     </main>
   </div>
@@ -65,11 +71,23 @@ async function createTrip() {
 <style scoped>
 .ledger-page { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .ledger-home{align-self:center;width:min(100%,64rem);flex:1;min-height:0;overflow:auto;padding:var(--topbar-x);color:var(--ink)}
-.actions,.trip{display:flex;align-items:center;gap:var(--radius);flex-wrap:wrap}
+.actions{display:flex;align-items:center;gap:var(--radius);flex-wrap:wrap}
 h2{font-size:var(--fs-2xl)}
-.trip,.trip-form{background:var(--s1);border:thin solid var(--hair);border-radius:var(--radius-lg);padding:var(--topbar-gap);margin-bottom:var(--radius)}
-.trip{color:var(--ink);justify-content:space-between;font-variant-numeric:tabular-nums}
-.trip-name,.trip-sum{display:grid;gap:var(--radius-sm);min-width:0}.trip-sum{justify-items:end;text-align:right}
-.trip-name span,.trip-sum span{font-size:var(--fs-md);color:var(--mid)}
+.trip-form{background:var(--s2);border:thin solid var(--hair);border-radius:var(--radius-lg);padding:var(--topbar-gap);margin-bottom:var(--radius)}
+/* 기록 관리(editor/index.vue)의 행과 같은 면·테두리·여백 — 두 화면이 한 앱으로 보이게 한다. */
+.trip{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:var(--radius-sm) var(--topbar-gap);
+  margin-bottom:var(--radius);padding:var(--topbar-gap);color:var(--ink);font-variant-numeric:tabular-nums;
+  background:var(--s2);border:thin solid var(--hair);border-radius:var(--radius-lg);
+  transition:border-color var(--duration-fast) var(--ease-out);
+}
+.trip:hover{border-color:var(--border-hover)}
+.trip-title{font-size:var(--fs-xl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip-amount{display:inline-flex;align-items:baseline;justify-self:end;gap:var(--radius-sm);white-space:nowrap}
+.trip-meta{font-size:var(--fs-sm);color:var(--mid)}
+.trip-count{justify-self:end;white-space:nowrap}
+.more{padding:0 var(--radius-sm);border:thin solid var(--border-control);border-radius:var(--radius-pill);color:var(--mid);font-size:var(--fs-xs);font-weight:600}
+.visually-hidden{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .trip-form{display:grid;gap:var(--topbar-gap)}.actions{justify-content:flex-end}label{display:grid;gap:var(--radius-sm)}
+@media (max-width:900px){.ledger-home{padding:var(--topbar-gap) var(--topbar-x-sm)}}
 </style>

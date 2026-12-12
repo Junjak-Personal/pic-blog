@@ -7,13 +7,17 @@ import { expenseCategories, validLedgerDate, type LedgerEntry } from '#shared/ut
 
 export type LedgerTrip = Pick<PostRow, 'id' | 'slug' | 'title'> & {
   start_date: string | null; end_date: string | null; currency: CurrencyCode
+  /** 사람이 직접 넣은 원화 환산 합계. 앱은 환율로 바꾸지 않는다 — 카드 명세서 같은 실제 값만 받는다. */
+  converted_krw: number | null
+  /** 환산 합계를 넣을 때의 소비 건수. 지금 건수와 다르면 그 뒤로 소비가 바뀐 것이다. */
+  converted_count: number | null
 }
 
 export function findLedgerTrip(db: Database.Database, slug: string) {
   return db.prepare<[string], LedgerTrip>(`SELECT p.id,p.slug,p.title,
     COALESCE(t.start_date,substr(p.started_at,1,10)) AS start_date,
     COALESCE(t.end_date,substr(p.ended_at,1,10)) AS end_date,
-    COALESCE(t.currency,'KRW') AS currency
+    COALESCE(t.currency,'KRW') AS currency,t.converted_krw,t.converted_count
     FROM post p LEFT JOIN ledger_trip t ON t.post_id=p.id WHERE p.slug=?`).get(slug)
 }
 

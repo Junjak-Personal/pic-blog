@@ -16,11 +16,12 @@ test.beforeEach(async ({ page }) => {
   await login(page)
 })
 
-test('여행 목록 카드에 통화별 합계와 건수가 보인다', async ({ page }) => {
+test('여행 목록 카드는 기본 통화 합계 한 줄과 다른 통화 수, 건수를 보여 준다', async ({ page }) => {
   await page.goto('/editor/ledger')
   const card = page.getByRole('link', { name: new RegExp(SEED.ledger.title) })
-  await expect(card).toContainText('26,500엔')
-  await expect(card).toContainText('416,500원')
+  // 통화가 몇 개든 금액은 한 줄 — 엔(기본 통화) 합계 + 「외 1개 통화」
+  await expect(card.getByTestId(/^ledger-trip-amount-/)).toHaveText(/^26,500엔\s*\+1외 1개 통화$/)
+  await expect(card).not.toContainText('416,500원')
   await expect(card).toContainText('5건')
 })
 
@@ -81,4 +82,39 @@ test('추가한 소비는 오래된 순 자리에 들어가고, 포커스를 받
   await page.reload()
   await expect(group(page, '3일차 · 10/5 월').getByRole('button', { name: /E2E 아이스크림/ })).toBeVisible()
   await expect(page.locator('.summary .totals > span')).toHaveText(['27,480엔', '416,500원'])
+})
+
+test('원화 환산 합계는 사람이 넣은 값만 쓰고, 그 뒤로 소비가 바뀌면 알려 준다', async ({ page }) => {
+  await page.goto(tripUrl)
+  await expect(page.getByTestId('ledger-converted')).toHaveCount(0)
+  await page.getByTestId('ledger-convert-edit').click()
+  await page.getByTestId('ledger-convert-input').fill('650000')
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/api/ledgers/${SEED.ledger.slug}`))
+  await page.getByTestId('ledger-convert-save').click()
+  expect((await saved).status()).toBe(200)
+  await expect(page.getByTestId('ledger-converted')).toHaveText('650,000원')
+  // 넣을 때의 건수(6건)와 지금 건수가 같으면 안내가 없다
+  await expect(page.getByText('넣은 뒤로 소비가 바뀌었습니다')).toHaveCount(0)
+
+  // 목록 카드는 통화별 합계 대신 환산 합계를 보여 준다
+  await page.goto('/editor/ledger')
+  const card = page.getByRole('link', { name: new RegExp(SEED.ledger.title) })
+  await expect(card.getByTestId(/^ledger-trip-amount-/)).toHaveText('650,000원')
+  await expect(card).toContainText('6건 · 원화 환산')
+
+  // 소비를 하나 더하면, 환산 합계는 그대로 두고 바뀌었다고 알린다
+  await page.goto(tripUrl)
+  await page.getByTestId('ledger-entry-add').click()
+  await page.getByTestId('ledger-amount-input').fill('120')
+  await page.getByTestId('ledger-entry-save').click()
+  await expect(page.getByText('넣은 뒤로 소비가 바뀌었습니다. 넣을 때는 6건이었습니다.')).toBeVisible()
+  await expect(page.getByTestId('ledger-converted')).toHaveText('650,000원')
+
+  // 칸을 비우고 저장하면 지워지고, 목록은 다시 기본 통화 합계로 돌아간다
+  await page.getByTestId('ledger-convert-edit').click()
+  await page.getByTestId('ledger-convert-input').fill('')
+  await page.getByTestId('ledger-convert-save').click()
+  await expect(page.getByTestId('ledger-converted')).toHaveCount(0)
+  await page.goto('/editor/ledger')
+  await expect(page.getByRole('link', { name: new RegExp(SEED.ledger.title) }).getByTestId(/^ledger-trip-amount-/)).toHaveText(/^27,600엔/)
 })

@@ -34,10 +34,10 @@ defineProps<{
         <Tooltip v-for="action in actions" :key="action.testId" :content="action.label" side="bottom">
           <JdsButton
             :as-child="action.kind === 'link'"
-            :variant="action.primary ? 'solid' : 'ghost'"
+            variant="ghost"
             size="icon-touch"
-            class="btn icon-action"
-            :class="action.primary ? 'primary' : 'ghost'"
+            class="icon-action"
+            :class="{ primary: action.primary }"
             :aria-label="action.label"
             :data-testid="action.testId"
             @click="action.kind === 'button' && action.activate()"
@@ -85,7 +85,18 @@ defineProps<{
 }
 .home { color: var(--ink); }
 .home:hover { background: var(--surface-hover); }
-.icon-action { font-size: var(--ds-icon-control); }
+/* 페이지 머리의 동작은 상자 없이 아이콘만 둔다. 누를 수 있다는 표시는 hover·누름 면이 한다. */
+.icon-action {
+  border: 0;
+  background: transparent;
+  color: var(--mid);
+  font-size: var(--ds-icon-control);
+  transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+/* 터치에서는 탭한 뒤 :hover 가 풀리지 않아 면이 남는다 — 마우스가 있을 때만 칠한다. */
+@media (hover: hover) { .icon-action:hover { background: var(--surface-hover); color: var(--ink); } }
+.icon-action:active { background: var(--selected); }
+.icon-action.primary { color: var(--ink); }
 .list-header :deep([data-slot="tooltip-content"]) {
   width: max-content;
   padding: var(--radius-sm) var(--radius);
