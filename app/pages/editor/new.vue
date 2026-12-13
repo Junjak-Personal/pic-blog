@@ -801,7 +801,7 @@ async function onBack() {
 }
 /* 모바일 — 4단계 스텝바와 3분할 격자가 390px 에 들어갈 리 없다. 둘 다 푼다. */
 @media (max-width: 900px) {
-  .topbar { height: auto; min-height: calc(var(--topbar-h-sm) + var(--top-inset)); flex-wrap: wrap; gap: 10px; padding: calc(10px + var(--top-inset)) var(--topbar-x-sm) 10px; }
+  .topbar { height: calc(var(--topbar-h-sm) + var(--top-inset)); gap: 10px; padding: var(--top-inset) var(--topbar-x-sm) 0; }
   /* 스텝바: 지금 단계 라벨만 남기고 나머지는 동그라미만. 완료 단계 라벨까지
      남기면(.on 은 완료도 포함한다) 390px 에서 4번째 동그라미가 화면 밖으로 밀린다 */
   .step-label:not(.now) { display: none; }

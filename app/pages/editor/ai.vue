@@ -25,8 +25,9 @@ async function revoke(id?: string) {
 }
 </script>
 <template>
-  <main class="connections">
-    <header class="ai-head"><AppBack always fallback="/editor" label="기록 관리로" /><h1>AI 연결</h1></header>
+  <div class="ai-page">
+    <PageTopbar :back="{ to: '/editor', label: '기록 관리로' }"><h1>AI 연결</h1></PageTopbar>
+    <main class="connections">
     <p>Claude 또는 ChatGPT의 사용자 지정 커넥터에 아래 주소를 입력하세요. Claude Code에서도 HTTP MCP 서버 주소로 사용합니다.</p>
     <p>연결한 AI는 비공개 기록을 읽고 글을 수정할 수 있습니다. 사진 업로드·삭제·공개 전환은 지원하지 않습니다.</p>
     <p v-if="status === 'pending'" role="status">연결 정보를 불러오는 중…</p>
@@ -41,13 +42,13 @@ async function revoke(id?: string) {
       <div v-if="data.connections.length" class="actions"><button class="btn danger" data-testid="ai-connections-revoke-all" :disabled="busy" @click="revoke()">모든 연결 끊기</button></div>
     </template>
     <p v-if="message" role="status">{{ message }}</p>
-  </main>
+    </main>
+  </div>
 </template>
 <style scoped>
 .connections { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--topbar-gap); padding: var(--topbar-x); color: var(--ink); font-size: var(--fs-lg); }
-.ai-head { display: flex; align-items: center; gap: var(--radius); }
+.ai-page { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .address, article { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--topbar-gap); }
-h1 { font-size: var(--fs-display); }
 article { background: var(--surface-raised); padding: var(--topbar-x-sm); border: thin solid var(--hair); border-radius: var(--radius); }
 code { overflow-wrap: anywhere; }
 .actions { display: flex; justify-content: flex-end; }

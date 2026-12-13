@@ -115,10 +115,9 @@ async function save() {
 
 <template>
   <div class="entry-page" data-ledger-theme data-jds-theme="dark">
-    <header class="entry-head">
-      <AppBack v-if="!choosingDate" always :fallback="backTo" label="가계부로" data-testid="ledger-entry-back" />
+    <PageTopbar :back="choosingDate ? undefined : { to: backTo, label: '가계부로', testId: 'ledger-entry-back' }">
       <h1 ref="pageTitle" tabindex="-1">{{ title }}</h1>
-    </header>
+    </PageTopbar>
     <main class="entry-main">
       <p v-if="status === 'pending' && !data" role="status">불러오는 중…</p>
       <p v-else-if="status === 'error' || (editId && data && !existing)" role="alert">
@@ -174,12 +173,6 @@ async function save() {
 <style scoped>
 /* editor 셸 규칙: 페이지는 넘치지 않고, 본문 한 칸만 굴러간다 (layouts/editor.vue) */
 .entry-page { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; color: var(--ink); }
-.entry-head {
-  display: flex; align-items: center; gap: var(--radius-sm);
-  min-height: var(--topbar-h); padding: 0 var(--topbar-x); border-bottom: thin solid var(--hair);
-}
-.entry-head h1 { margin: 0; font-size: var(--fs-xl); }
-.entry-head h1:focus { outline: none; }
 .entry-main {
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   align-self: center; width: min(100%, 30rem);
@@ -223,7 +216,6 @@ form { gap: var(--topbar-gap); }
   .entry-main { padding-bottom: calc(var(--cta-h, 0px) + var(--topbar-gap)); }
 }
 @media (max-width: 44em) {
-  .entry-head { min-height: var(--topbar-h-sm); padding: 0 var(--topbar-x-sm); }
   .entry-main { padding: var(--topbar-gap) var(--topbar-x-sm) calc(var(--cta-h, 0px) + var(--topbar-gap)); }
 }
 </style>

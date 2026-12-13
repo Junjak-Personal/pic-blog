@@ -169,10 +169,9 @@ async function action(kind: 'apply' | 'undo' | 'cancel') {
 
 <template>
   <div class="ai-page">
-    <header class="ai-header">
-      <AppBack always :fallback="`/editor/${slug}`" label="편집으로" data-testid="photo-ai-back" />
+    <PageTopbar :back="{ to: `/editor/${slug}`, label: '편집으로', testId: 'photo-ai-back' }">
       <h1>AI로 사진 기록 정리</h1>
-    </header>
+    </PageTopbar>
     <main class="ai-content">
       <p v-if="status === 'pending'" role="status">기록을 불러오는 중…</p>
       <div v-else-if="loadError || !post" role="alert"><p>기록을 불러오지 못했습니다.</p><button class="btn" data-testid="photo-ai-load-retry" @click="refresh()">다시 불러오기</button></div>
@@ -261,8 +260,6 @@ async function action(kind: 'apply' | 'undo' | 'cancel') {
 
 <style scoped>
 .ai-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.ai-header { display: flex; align-items: center; flex-wrap: wrap; gap: var(--topbar-gap); padding: var(--topbar-x); border-bottom: thin solid var(--hair); }
-h1 { font-size: var(--title-size); }
 h2 { font-size: var(--fs-2xl); }
 h3 { font-size: var(--fs-lg); }
 .ai-content { overflow-y: auto; padding: var(--topbar-x); display: grid; gap: var(--topbar-gap); }

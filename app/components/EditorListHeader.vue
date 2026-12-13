@@ -64,7 +64,7 @@ defineProps<{
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: calc(var(--topbar-h) + var(--top-inset));
+  height: calc(var(--topbar-h) + var(--top-inset));
   padding: var(--top-inset) var(--topbar-x) 0;
   background: var(--s0);
   border-bottom: thin solid var(--hair);
@@ -114,7 +114,7 @@ defineProps<{
 
 @media (max-width: 900px) {
   .list-header {
-    min-height: calc(var(--topbar-h-sm) + var(--top-inset));
+    height: calc(var(--topbar-h-sm) + var(--top-inset));
     padding-inline: var(--topbar-x-sm);
   }
 }
