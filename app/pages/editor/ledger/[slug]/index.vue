@@ -166,7 +166,7 @@ const daily = computed(() => {
 })
 const chartId = useId()
 const ledgerMain = ref<HTMLElement>()
-/** 막대를 누르면 그날 보기로 간다. 차트는 목록 맨 아래라 화면도 위로 올린다. */
+/** 막대를 누르면 그날 보기로 간다. 그날 보기의 맨 위로 화면도 올린다. */
 function pickDay(day: string) {
   filter.value = day
   feedback.value = ''
@@ -274,23 +274,8 @@ async function link(entry: LedgerEntry) {
         </div>
       </nav>
       <p v-if="feedback" role="status">{{ feedback }}</p>
-      <p v-if="point" class="notice">「{{ point.title || '장소 ' + (point.order_index + 1) }}」의 여행 글에 표시할 소비를 연결하세요.</p>
-      <p v-if="!groups.length" class="empty">아직 기록한 소비가 없습니다.</p>
-      <section v-for="g in groups" :key="g.key" class="day-group">
-        <div class="group-heading"><h3>{{ g.label }}</h3><strong class="totals"><span v-for="t in totals(g.entries)" :key="t">{{ t }}</span></strong></div>
-        <div class="entries">
-          <div v-for="e in g.entries" :key="e.id" class="row">
-            <button :id="'ledger-entry-' + e.id" class="entry" :data-testid="'ledger-entry-edit-' + e.id" @click="showEntry(e)">
-              <span class="category-mark"><Icon :icon="categoryIcons[e.category]" aria-hidden="true" /></span>
-              <span class="entry-info"><b>{{ e.item || e.category }}</b><small><time :datetime="e.spent_at">{{ g.withDate ? formatDateTime(e.spent_at).slice(5) : e.spent_at.slice(11) }}</time> · {{ e.category }}<span v-if="e.point_id" class="linked" :data-testid="'ledger-entry-linked-' + e.id"><Icon :icon="place" aria-hidden="true" /><span class="visually-hidden">장소 연결됨</span></span></small></span>
-              <strong>{{ formatMoney(e.amount, e.currency) }}</strong>
-            </button>
-            <button v-if="point && (e.point_id === null || e.point_id === point.id)" class="btn outline link-entry" :disabled="busy" :data-testid="'ledger-entry-link-' + e.id" @click="link(e)">{{ e.point_id ? '연결 해제' : '글에 연결' }}</button>
-          </div>
-        </div>
-      </section>
       <!--
-        지출 분석 — 목록 아래, 일자별 → 통화별 → 카테고리별 순. 보기(전체·준비·날짜)마다 그 보기의 소비로 센다.
+        지출 분석 — 목록 위, 일자별 → 카테고리별 → 통화별 순. 보기(전체·준비·날짜)마다 그 보기의 소비로 센다.
         일자별은 「전체」에서만: 날짜를 고른 보기에서는 막대 하나라 의미가 없다.
       -->
       <div v-if="shown.length" class="analysis" data-testid="ledger-analysis">
@@ -305,16 +290,6 @@ async function link(entry: LedgerEntry) {
               </button>
             </li>
           </ol>
-        </section>
-        <section class="panel" :aria-labelledby="chartId + '-currency'" data-testid="ledger-by-currency">
-          <div class="group-heading"><h3 :id="chartId + '-currency'">통화별 지출</h3></div>
-          <ul class="card currency-rows">
-            <li v-for="c in byCurrency" :key="c.currency" class="currency-row">
-              <span class="currency-name">{{ currencyName(c.currency) }}</span>
-              <strong>{{ formatMoney(c.amount, c.currency) }}</strong>
-              <small>{{ c.count }}건</small>
-            </li>
-          </ul>
         </section>
         <section v-if="breakdown.length" class="panel" :aria-labelledby="chartId + '-category'" data-testid="ledger-by-category">
           <div class="group-heading"><h3 :id="chartId + '-category'">카테고리별 지출</h3></div>
@@ -332,7 +307,32 @@ async function link(entry: LedgerEntry) {
             </div>
           </div>
         </section>
+        <section class="panel" :aria-labelledby="chartId + '-currency'" data-testid="ledger-by-currency">
+          <div class="group-heading"><h3 :id="chartId + '-currency'">통화별 지출</h3></div>
+          <ul class="card currency-rows">
+            <li v-for="c in byCurrency" :key="c.currency" class="currency-row">
+              <span class="currency-name">{{ currencyName(c.currency) }}</span>
+              <strong>{{ formatMoney(c.amount, c.currency) }}</strong>
+              <small>{{ c.count }}건</small>
+            </li>
+          </ul>
+        </section>
       </div>
+      <p v-if="point" class="notice">「{{ point.title || '장소 ' + (point.order_index + 1) }}」의 여행 글에 표시할 소비를 연결하세요.</p>
+      <p v-if="!groups.length" class="empty">아직 기록한 소비가 없습니다.</p>
+      <section v-for="g in groups" :key="g.key" class="day-group">
+        <div class="group-heading"><h3>{{ g.label }}</h3><strong class="totals"><span v-for="t in totals(g.entries)" :key="t">{{ t }}</span></strong></div>
+        <div class="entries">
+          <div v-for="e in g.entries" :key="e.id" class="row">
+            <button :id="'ledger-entry-' + e.id" class="entry" :data-testid="'ledger-entry-edit-' + e.id" @click="showEntry(e)">
+              <span class="category-mark"><Icon :icon="categoryIcons[e.category]" aria-hidden="true" /></span>
+              <span class="entry-info"><b>{{ e.item || e.category }}</b><small><time :datetime="e.spent_at">{{ g.withDate ? formatDateTime(e.spent_at).slice(5) : e.spent_at.slice(11) }}</time> · {{ e.category }}<span v-if="e.point_id" class="linked" :data-testid="'ledger-entry-linked-' + e.id"><Icon :icon="place" aria-hidden="true" /><span class="visually-hidden">장소 연결됨</span></span></small></span>
+              <strong>{{ formatMoney(e.amount, e.currency) }}</strong>
+            </button>
+            <button v-if="point && (e.point_id === null || e.point_id === point.id)" class="btn outline link-entry" :disabled="busy" :data-testid="'ledger-entry-link-' + e.id" @click="link(e)">{{ e.point_id ? '연결 해제' : '글에 연결' }}</button>
+          </div>
+        </div>
+      </section>
     </template>
 
   </main>
@@ -344,7 +344,7 @@ async function link(entry: LedgerEntry) {
 </template>
 
 <style scoped>
-.analysis { margin-top: var(--topbar-x); padding-top: var(--topbar-x); border-top: thin solid var(--hair); }
+.analysis { margin-top: var(--topbar-x); padding-bottom: var(--topbar-x); border-bottom: thin solid var(--hair); }
 .panel + .panel { margin-top: var(--topbar-x); }
 /* 분석 카드는 목록 카드·요약 카드와 같은 면이다 — 따로 놀지 않게 같은 바탕·테두리·모서리 */
 .card { margin: 0; padding: var(--topbar-gap); list-style: none; background: var(--s2); border: thin solid var(--hair); border-radius: var(--radius-lg); }

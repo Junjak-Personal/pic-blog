@@ -28,13 +28,13 @@ test('여행 목록 카드는 기본 통화 합계 한 줄과 다른 통화 수,
 test('전체 보기는 「준비」 묶음 다음에 일차 순서로 쌓고, 합계는 통화마다 한 줄이다', async ({ page }) => {
   await page.goto(tripUrl)
   await expect(page.getByRole('heading', { level: 3 })).toHaveText([
+    '일자별 지출',
+    '카테고리별 지출',
+    '통화별 지출',
     '준비',
     '1일차 · 10/3 토',
     '2일차 · 10/4 일',
     '3일차 · 10/5 월',
-    '일자별 지출',
-    '통화별 지출',
-    '카테고리별 지출',
   ])
   // 합계는 통화별 지출이 맡는다 — 요약 카드에는 같은 줄을 두지 않는다
   await expect(page.locator('header.trip')).not.toContainText('416,500원')
@@ -85,22 +85,22 @@ test('모바일에서는 「소비 추가」가 하단에 고정된다', async (
   await expect(page.getByTestId('ledger-entry-add')).toBeHidden()
 })
 
-test('지출 분석은 목록 아래 일자별 → 통화별 → 카테고리별 순이고, 날짜·준비 보기에도 있다(일자별 제외)', async ({ page }) => {
+test('지출 분석은 목록 위 일자별 → 카테고리별 → 통화별 순이고, 날짜·준비 보기에도 있다(일자별 제외)', async ({ page }) => {
   await page.goto(tripUrl)
   const analysis = page.getByTestId('ledger-analysis')
-  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['일자별 지출', '통화별 지출', '카테고리별 지출'])
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['일자별 지출', '카테고리별 지출', '통화별 지출'])
   // 통화마다 합계와 건수 — 기본 통화(엔)가 먼저
   await expect(page.getByTestId('ledger-by-currency').locator('li')).toHaveText([/^엔.*26,500엔\s*3건$/, /^원.*416,500원\s*2건$/])
-  // 목록(마지막 날 묶음)보다 아래에 있다
-  const listBottom = (await group(page, '3일차 · 10/5 월').boundingBox())!.y
-  expect((await analysis.boundingBox())!.y).toBeGreaterThan(listBottom)
+  // 목록(맨 위 묶음)보다 위에 있다
+  const box = (await analysis.boundingBox())!
+  expect(box.y + box.height).toBeLessThanOrEqual((await group(page, '준비').boundingBox())!.y)
 
   await page.getByTestId('ledger-day-open-2026-10-03').click()
-  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['통화별 지출', '카테고리별 지출'])
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['카테고리별 지출', '통화별 지출'])
   await expect(page.getByTestId('ledger-by-currency').locator('li')).toHaveText([/24,800엔\s*1건$/, /4,500원\s*1건$/])
 
   await page.getByTestId('ledger-day-open-prep').click()
-  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['통화별 지출', '카테고리별 지출'])
+  await expect(analysis.getByRole('heading', { level: 3 })).toHaveText(['카테고리별 지출', '통화별 지출'])
 })
 
 test('추가한 소비는 오래된 순 자리에 들어가고, 포커스를 받고, 새로고침 뒤에도 남는다', async ({ page }) => {
