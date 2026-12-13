@@ -154,10 +154,7 @@ const busy = ref(false)
 const feedback = ref('')
 const summaryLabel = computed(() => filter.value === 'all' ? '전체 지출 내역'
   : filter.value === 'prep' ? '준비 지출 내역' : `${summaryDay(filter.value)} 지출 내역`)
-/**
- * 「전체」 아래의 일차별 막대. 막대는 여행 기본 통화만 센다 — 앱은 통화를 환율로 합치지 않는다.
- * 같은 날의 다른 통화는 막대에 넣지 않고 아래에 따로 적는다. 날짜 묶음·칩과 같은 기준(dayOf)이다.
- */
+/** 「전체」 아래의 일자별 막대. 막대는 여행 기본 통화만 센다 — 앱은 통화를 환율로 합치지 않는다. */
 const daily = computed(() => {
   const entries = data.value?.entries ?? []
   const bars = dates.value.map((day) => {
@@ -165,9 +162,7 @@ const daily = computed(() => {
     return { day, label: dayLabel(day), short: shortDay(day), amount }
   })
   const max = Math.max(0, ...bars.map(b => b.amount))
-  const days = new Set(dates.value)
-  const others = totalsOf(entries.filter(e => days.has(dayOf(e)) && e.currency !== currency.value))
-  return { bars: bars.map(b => ({ ...b, share: max ? b.amount / max : 0 })), others }
+  return { bars: bars.map(b => ({ ...b, share: max ? b.amount / max : 0 })) }
 })
 const chartId = useId()
 const ledgerMain = ref<HTMLElement>()
@@ -183,8 +178,6 @@ const convertInput = ref<number>()
 const convertError = ref('')
 const showConvert = computed(() => !!data.value && filter.value === 'all'
   && (data.value.trip.converted_krw !== null || data.value.entries.some(e => e.currency !== 'KRW')))
-/** 넣은 뒤로 소비(건수·통화별 합계)가 바뀌었는지는 서버가 판정한다. */
-const convertStale = computed(() => data.value?.trip.converted_stale ?? false)
 /** 소비 추가·수정은 따로 된 페이지다 (entry.vue). 보던 보기를 넘겨 돌아올 자리를 알린다. */
 function showEntry(entry?: LedgerEntry) {
   const query: Record<string, string> = { day: filter.value }
@@ -245,7 +238,6 @@ async function link(entry: LedgerEntry) {
         <div class="summary">
           <div>
             <p class="summary-label" data-testid="ledger-summary-label">{{ summaryLabel }} <span>{{ shown.length }}건</span></p>
-            <strong class="totals"><span v-for="t in totals(shown)" :key="t">{{ t }}</span></strong>
           </div>
           <JdsButton class="btn primary add" data-testid="ledger-entry-add" @click="showEntry()"><Icon :icon="add" aria-hidden="true" /> 소비 추가</JdsButton>
         </div>
@@ -269,7 +261,6 @@ async function link(entry: LedgerEntry) {
             </p>
             <button class="btn outline" data-testid="ledger-convert-edit" @click="startConvert">{{ data.trip.converted_krw === null ? '넣기' : '고치기' }}</button>
           </template>
-          <p v-if="convertStale && !converting" class="convert-stale" role="status">넣은 뒤로 소비가 바뀌었습니다.<template v-if="data.trip.converted_count !== null"> 넣을 때는 {{ data.trip.converted_count }}건이었습니다.</template></p>
           <p v-if="convertError" class="convert-error" role="alert">{{ convertError }}</p>
         </div>
       </header>
@@ -299,10 +290,22 @@ async function link(entry: LedgerEntry) {
         </div>
       </section>
       <!--
-        지출 분석 — 목록 아래, 통화별 → 카테고리별 → 일자별 순. 보기(전체·준비·날짜)마다 그 보기의 소비로 센다.
+        지출 분석 — 목록 아래, 일자별 → 통화별 → 카테고리별 순. 보기(전체·준비·날짜)마다 그 보기의 소비로 센다.
         일자별은 「전체」에서만: 날짜를 고른 보기에서는 막대 하나라 의미가 없다.
       -->
       <div v-if="shown.length" class="analysis" data-testid="ledger-analysis">
+        <section v-if="filter === 'all' && daily.bars.length > 1" class="panel daily" :aria-labelledby="chartId" data-testid="ledger-daily-chart">
+          <div class="group-heading"><h3 :id="chartId">일자별 지출</h3><strong>{{ currencyName(currency) }} 기준</strong></div>
+          <ol class="card bars">
+            <li v-for="b in daily.bars" :key="b.day">
+              <button type="button" class="bar" :aria-label="`${b.label} ${formatMoney(b.amount, currency)} — 그날 보기`" :data-testid="'ledger-daily-bar-' + b.day" @click="pickDay(b.day)">
+                <span class="bar-value">{{ b.amount ? formatMoney(b.amount, currency) : '–' }}</span>
+                <span class="bar-track"><span class="bar-fill" :style="{ '--share': b.share }" /></span>
+                <span class="bar-day">{{ b.short }}</span>
+              </button>
+            </li>
+          </ol>
+        </section>
         <section class="panel" :aria-labelledby="chartId + '-currency'" data-testid="ledger-by-currency">
           <div class="group-heading"><h3 :id="chartId + '-currency'">통화별 지출</h3></div>
           <ul class="card currency-rows">
@@ -328,19 +331,6 @@ async function link(entry: LedgerEntry) {
               </ul>
             </div>
           </div>
-        </section>
-        <section v-if="filter === 'all' && daily.bars.length > 1" class="panel daily" :aria-labelledby="chartId" data-testid="ledger-daily-chart">
-          <div class="group-heading"><h3 :id="chartId">일자별 지출</h3><strong>{{ currencyName(currency) }} 기준</strong></div>
-          <ol class="card bars">
-            <li v-for="b in daily.bars" :key="b.day">
-              <button type="button" class="bar" :aria-label="`${b.label} ${formatMoney(b.amount, currency)} — 그날 보기`" :data-testid="'ledger-daily-bar-' + b.day" @click="pickDay(b.day)">
-                <span class="bar-value">{{ b.amount ? formatMoney(b.amount, currency) : '–' }}</span>
-                <span class="bar-track"><span class="bar-fill" :style="{ '--share': b.share }" /></span>
-                <span class="bar-day">{{ b.short }}</span>
-              </button>
-            </li>
-          </ol>
-          <p v-if="daily.others.length" class="daily-note">막대에 넣지 않은 다른 통화: {{ daily.others.map(t => formatMoney(t.amount, t.currency)).join(' · ') }}</p>
         </section>
       </div>
     </template>
@@ -376,7 +366,6 @@ async function link(entry: LedgerEntry) {
 .bar-track { display: flex; align-items: flex-end; justify-content: center; inline-size: 100%; border-bottom: thin solid var(--hair); }
 .bar-fill { display: block; inline-size: min(60%, 1.75rem); block-size: calc(var(--share) * 100%); min-block-size: 1px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--acc); }
 .bar-day { font-size: var(--fs-2xs); white-space: nowrap; }
-.daily-note { margin: var(--radius) 0 0; font-size: var(--fs-sm); color: var(--mid); }
 .ledger-page { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
 .ledger {
   align-self: center;
@@ -406,7 +395,6 @@ async function link(entry: LedgerEntry) {
 .trip p, .group-heading h3 { margin: 0; }
 .summary { gap: var(--topbar-x); flex-shrink: 0; }
 .summary-label span { color: var(--acc); }
-.summary strong { display: block; margin-top: var(--radius-sm); font-size: var(--fs-display); line-height: 1.15; }
 /* 통화가 섞이면 「49,802엔 · / 434,900원」처럼 끊기지 않게 통화마다 한 줄씩 쌓는다. */
 .totals span { display: block; }
 .group-heading .totals { text-align: right; }
@@ -416,8 +404,7 @@ async function link(entry: LedgerEntry) {
 .converted-empty { color: var(--faint); }
 .convert-form { flex: 1 0 100%; display: grid; gap: var(--radius-sm); font-size: var(--fs-sm); color: var(--mid); }
 .convert-actions { display: flex; justify-content: flex-end; gap: var(--radius-sm); }
-.convert-stale, .convert-error { flex: 1 0 100%; margin: 0; font-size: var(--fs-sm); color: var(--mid); }
-.convert-error { color: var(--danger); }
+.convert-error { flex: 1 0 100%; margin: 0; font-size: var(--fs-sm); color: var(--danger); }
 .shares {
   /* 통화마다 목록이 따로라 열 너비를 고정해야 막대 시작점이 맞는다. */
   display: grid; grid-template-columns: 5em minmax(0, 1fr) minmax(8.5em, max-content); align-items: center;
@@ -491,6 +478,7 @@ async function link(entry: LedgerEntry) {
   .ledger { padding: var(--topbar-gap) var(--topbar-x-sm) var(--topbar-x); }
   .trip { align-items: stretch; flex-direction: column; gap: var(--topbar-gap); padding: var(--topbar-gap); }
   .summary { justify-content: space-between; border-top: thin solid var(--hair); padding-top: var(--topbar-gap); }
+  .convert { border-top: 0; padding-top: 0; }
   .entry { gap: var(--radius); }
   .dates .day { min-height: var(--ds-icon-target); }
 }
