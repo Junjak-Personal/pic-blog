@@ -1,18 +1,19 @@
-/* pic-blog: original blue-black and muted teal palette, shared shape and motion. */
+/* 사진과 지도 데이터의 색을 유지하고 주변 UI는 무채색으로 구성한다. */
 :root {
   color-scheme: dark;
+  accent-color: var(--checked-fill);
   /* RGB channels remain the bridge to Mapbox's legacy color parser.
      Named UI colors use OKLCH; alpha variants read the same channels. */
-  --ink-rgb: 232 235 234;
-  --mid-rgb: 177 194 199;
-  --acc-rgb: 146 172 178;
-  --deep-rgb: 131 159 167;
-  --faint-rgb: 107 124 131;
-  --s0-rgb: 4 4 8;
-  --s1-rgb: 11 14 18;
-  --sheet-rgb: 6 7 10;
-  --field-rgb: 16 19 23;
-  --marker-rgb: 19 28 28;
+  --ink-rgb: 245 245 245;
+  --mid-rgb: 176 176 176;
+  --acc-rgb: 214 214 214;
+  --deep-rgb: 160 160 160;
+  --faint-rgb: 144 144 144;
+  --s0-rgb: 10 10 10;
+  --s1-rgb: 20 20 20;
+  --sheet-rgb: 16 16 16;
+  --field-rgb: 24 24 24;
+  --marker-rgb: 24 24 24;
   --danger-rgb: 255 128 128;
   --route-soft-rgb: 214 178 106;
 
@@ -23,8 +24,8 @@
   --faint: oklch(from rgb(var(--faint-rgb)) l c h);
   --s0: oklch(from rgb(var(--s0-rgb)) l c h);
   --s1: oklch(from rgb(var(--s1-rgb)) l c h);
-  --s2: oklch(from #1E2125 l c h);
-  --s3: oklch(from #2A2A30 l c h);
+  --s2: oklch(from #1C1C1C l c h);
+  --s3: oklch(from #282828 l c h);
   --field: oklch(from rgb(var(--field-rgb)) l c h);
   --surface-raised: var(--s1);
 
@@ -34,14 +35,18 @@
   --border-control: rgb(var(--mid-rgb) / 0.2);
   --border-hover: rgb(var(--acc-rgb) / 0.4);
   --surface-hover: rgb(var(--acc-rgb) / 0.09);
-  --selected: rgb(var(--acc-rgb) / 0.16);
-  --selected-border: rgb(var(--acc-rgb) / 0.42);
+  --selected: rgb(var(--ink-rgb) / 0.1);
+  --selected-border: rgb(var(--ink-rgb) / 0.65);
   --focus-ring: 0 0 0 3px rgb(var(--acc-rgb) / 0.12);
-  --focus-border: rgb(var(--acc-rgb) / 0.55);
+  --focus-border: var(--ink);
   --danger: oklch(from rgb(var(--danger-rgb)) l c h);
   --danger-fill: oklch(from #8C3A3A l c h);
-  --primary-fill: oklch(from #2B3C40 l c h);
-  --primary-hover: rgb(from var(--primary-fill) calc(r * 1.2) calc(g * 1.2) calc(b * 1.2));
+  --primary-fill: oklch(from #F2F2F2 l c h);
+  --primary-text: var(--s0);
+  --primary-hover: var(--acc);
+  --checked-fill: var(--ink);
+  --checked-text: var(--s0);
+  --photo-label: rgb(var(--s0-rgb) / 0.82);
   --shadow-soft: 0 4px 16px rgb(var(--s0-rgb) / 0.18);
   --shadow-float: 0 16px 40px rgb(var(--s0-rgb) / 0.4);
   --shadow-dialog: 0 24px 64px rgb(var(--s0-rgb) / 0.55);

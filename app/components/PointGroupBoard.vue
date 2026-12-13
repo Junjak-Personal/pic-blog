@@ -285,7 +285,8 @@ function onKey(e: KeyboardEvent, groupIndex: number, photoIndex: number) {
   <div class="board-wrap">
     <div class="board-head">
       <span class="mono label">
-        포인트 {{ groups.length }} · 사진 {{ totalPhotos }}장
+        <span v-if="picking" class="pick-prompt">커버 사진 선택</span>
+        <span :class="{ counts: picking }">포인트 {{ groups.length }} · 사진 {{ totalPhotos }}장</span>
       </span>
       <span class="mono hint">
         <template v-if="picking">커버로 쓸 사진을 고르세요 · Esc 로 취소</template>
@@ -295,14 +296,15 @@ function onKey(e: KeyboardEvent, groupIndex: number, photoIndex: number) {
         <button
           type="button"
           class="addbtn mono"
+          data-testid="board-cover-pick"
           :class="{ armed: picking }"
           :aria-pressed="picking"
           @click="picking = !picking"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg>
-          {{ picking ? '고르는 중…' : '커버 지정' }}
+          {{ picking ? '선택 취소' : '커버 지정' }}
         </button>
-        <button type="button" class="addbtn mono" @click="emit('add')">
+        <button type="button" class="addbtn mono" data-testid="board-photo-add" @click="emit('add')">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14" /><path d="M5 12l14 0" /></svg>
           사진 추가
         </button>
@@ -400,7 +402,7 @@ function onKey(e: KeyboardEvent, groupIndex: number, photoIndex: number) {
               @pointercancel="drag.cancel"
               @click="onTileClick(g.id, i, ph.id)"
             >
-              <PhotoTile :photo="ph" :num="i + 1" :rep="isPointCover(g, ph.id)" :cover="ph.id === coverId">
+              <PhotoTile :photo="ph" :num="i + 1" :rep="isPointCover(g, ph.id)" :cover="ph.id === coverId" :selected="picking && ph.id === coverId">
                 <template #corner>
                   <button
                     type="button"
@@ -499,6 +501,7 @@ function onKey(e: KeyboardEvent, groupIndex: number, photoIndex: number) {
 /* 모바일에서는 .hint 가 접히므로 flex:1 로 미는 것만으로는 버튼이 오른쪽에 안 붙는다 */
 .board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
 .label { font-size: var(--fs-micro); letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint); }
+.pick-prompt { display: none; }
 .hint { flex: 1; font-size: var(--fs-2xs); color: var(--deep); }
 .addbtn {
   display: inline-flex;
@@ -738,9 +741,14 @@ function onKey(e: KeyboardEvent, groupIndex: number, photoIndex: number) {
 .zone-short { display: none; }
 
 @media (max-width: 900px) {
-  .hint { display: none; }
-  /* 나란히 놓인 두 버튼이라 32px 은 좁다 */
-  .addbtn { min-height: 40px; }
+  .hint, .counts { display: none; }
+  .pick-prompt { display: inline; color: var(--ink); }
+  .board-head { gap: var(--radius-sm); }
+  .label { font-size: var(--fs-xs); letter-spacing: normal; }
+  .acts { gap: var(--radius-sm); }
+  .addbtn { padding-inline: var(--radius); min-height: var(--field-h-sm); }
+  .addbtn.armed { background: var(--selected); color: var(--ink); border-color: var(--selected-border); }
+  .addbtn.armed svg { display: none; }
   /* 3열 — 여백을 빼고 나눈다 */
   .tile { width: calc((100% - 16px) / 3); }
   .addtile { width: calc((100% - 16px) / 3); }

@@ -25,7 +25,7 @@ export default defineNuxtConfig({
         },
       ],
       meta: [
-        { name: 'theme-color', content: '#040408' },
+        { name: 'theme-color', content: '#0A0A0A' },
         // viewport-fit=cover 가 없으면 env(safe-area-inset-*) 가 전부 0 이라
         // 하단 CTA 가 홈 인디케이터에 깔린다 (BottomCta.vue 참고)
         { name: 'viewport', content: 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover' },

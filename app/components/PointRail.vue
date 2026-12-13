@@ -183,7 +183,7 @@ function dayLabel(g: DayGroup<Point>) {
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid rgb(var(--mid-rgb) / 0.2);
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   background: rgb(var(--field-rgb) / 0.7);
   font-size: var(--fs-2xs);
   color: var(--deep);
@@ -191,7 +191,7 @@ function dayLabel(g: DayGroup<Point>) {
   white-space: nowrap;
 }
 .tab:hover { background: rgb(var(--ink-rgb) / 0.07); }
-.tab.on { background: var(--selected); border-color: var(--selected-border); color: var(--ink); font-weight: 600; }
+.tab.on { background: var(--selected); box-shadow: inset 0 -0.15em var(--ink); color: var(--ink); font-weight: 600; }
 /*
  * 날짜 색 조각 — 원이 아니라 모서리 둥근 사각이다.
  * 7 → 8px 인 이유: 같은 치수라면 사각이 원보다 작아 보인다(모서리를 깎지 않아 면적이 큰데도

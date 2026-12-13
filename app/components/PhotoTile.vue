@@ -10,6 +10,8 @@
  *    div, 3단계는 눌러서 고르는 button 이라 태그가 다르고, button 안에 button(삭제·손잡이)을
  *    넣을 수는 없다. 그래서 자리잡기(position: relative)와 폭·모서리는 부모 몫이다.
  */
+import { Icon } from '@iconify/vue'
+import check from '@iconify-icons/material-symbols/check'
 import { vSk } from '~/utils/img'
 import type { Photo } from '#shared/types/db'
 import { formatTime } from '#shared/utils/format'
@@ -22,6 +24,7 @@ const props = defineProps<{
   rep: boolean
   /** 이 기록의 커버인가 — 목록 카드에 뜨는 한 장 */
   cover: boolean
+  selected?: boolean
 }>()
 </script>
 
@@ -44,6 +47,7 @@ const props = defineProps<{
   <span v-if="props.cover" class="mono cover">커버</span>
   <!-- 오른쪽 위 모서리 — 2단계의 삭제(✕). 3단계는 지울 수 없어 비어 있다. -->
   <slot name="corner" />
+  <span v-if="props.selected" class="selection" aria-hidden="true"><Icon :icon="check" /></span>
   <span class="bar">
     <span class="mono shot">{{ formatTime(props.photo.shot_at) || '시각 없음' }}</span>
     <!-- 시각 오른쪽 — 2단계의 드래그 손잡이. 3단계는 끌 것이 없어 비어 있다. -->
@@ -52,6 +56,22 @@ const props = defineProps<{
 </template>
 
 <style scoped>
+.selection {
+  position: absolute;
+  inset: 0;
+  border: medium solid var(--checked-fill);
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.selection svg {
+  background: var(--checked-fill);
+  color: var(--checked-text);
+  font-size: var(--fs-2xl);
+  border-radius: var(--radius-pill);
+}
+
 .thumb {
   display: block;
   width: 100%;
@@ -88,12 +108,8 @@ const props = defineProps<{
   border-radius: var(--radius-sm);
   font-size: var(--fs-micro);
 }
-/* 이 포인트의 대표 — 왼쪽.
-   🔴 예전엔 밝은 연두 바탕에 검정 글자였는데 사진 위에서 글자가 안 읽혔다.
-      바탕을 어둡게 내리고 글자를 밝게 올린다 (커버와 명암이 반대라 구분도 쉬워진다).
-   바탕은 주 버튼과 «같은» 값이다 (--primary-fill). 배지만 쓰는 짙은 초록을 따로 두면
-   팔레트에 색이 하나 더 늘고 화면이 그만큼 노이지해진다 — 역할이 같으니 값도 하나다. */
-.rep { left: 4px; background: var(--primary-fill); color: var(--ink); }
+/* 대표와 커버가 함께 표시될 때 명암으로 구분한다. */
+.rep { left: 4px; background: var(--photo-label); color: var(--ink); }
 /* 이 기록의 커버 — 오른쪽. 한 장뿐이라 흰 알약으로 더 세게 말한다. */
 .cover { right: 4px; background: var(--ink); color: var(--s0); }
 
@@ -124,7 +140,7 @@ const props = defineProps<{
   /*
    * 🔴 테두리가 «칸의 경계»를 만든다. 바탕이 90% 반투명이라 합성 결과가 뒤에 뭐가 있느냐에
    *    따라 달라진다 — 2단계는 포인트 카드(rgb(var(--acc-rgb) / 0.03)) 위라 카드보다 Δ4 어두워
-   *    시각 줄이 띠로 보였는데, 3단계는 셸 바탕(#0B0E12) 위라 Δ0 이 되어 아예 안 보였다.
+   *    시각 줄이 띠로 보였는데, 3단계는 셸 바탕 위라 Δ0 이 되어 아예 안 보였다.
    *    같은 컴포넌트가 부모에 따라 달라 보인 원인이 이것이다. 경계를 스스로 그으면 어디에
    *    놓이든 같게 보인다.
    * 🔴 border 가 아니라 안쪽 그림자다. border 를 켜면 칸이 2px 커져 「사진 추가」 칸(96px)

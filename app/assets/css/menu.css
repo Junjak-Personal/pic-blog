@@ -166,8 +166,8 @@
 .cal-day[data-highlighted], .cal-day[data-selected] { background: rgb(var(--acc-rgb) / 0.18); color: var(--ink); }
 .cal-day[data-selection-start], .cal-day[data-selection-end],
 .cal-day[data-highlighted-start], .cal-day[data-highlighted-end] {
-  background: var(--acc);
-  color: var(--s0);
+  background: var(--checked-fill);
+  color: var(--checked-text);
   font-weight: 600;
 }
 .cal-day[data-disabled] { opacity: 0.3; cursor: default; }

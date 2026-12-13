@@ -102,8 +102,9 @@ function apply() {
 .cal-hcell { font-size: var(--fs-sm); color: var(--mid); }
 .cal-day { margin-inline: auto; width: min(100%, var(--field-h)); height: var(--field-h); }
 .cal-day[data-in-trip] { background: var(--surface-hover); color: var(--ink); }
-.cal-day[data-selected], .months button[aria-pressed=true] {
-  background: var(--primary-fill); box-shadow: inset 0 0 0 1px var(--selected-border); color: var(--ink); font-weight: 700;
+.cal-day[data-selected] { border-radius: var(--radius-pill); }
+.cal-day[data-selected], .months .btn[aria-pressed=true] {
+  background: var(--checked-fill); color: var(--checked-text); font-weight: 700;
 }
 .months { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--radius); }
 .months .btn { min-height: var(--field-h); }

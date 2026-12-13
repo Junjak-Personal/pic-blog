@@ -537,7 +537,7 @@ form { gap: var(--topbar-gap); }
 .check { gap: var(--radius-sm); font-size: var(--fs-md); color: var(--mid); }
 .check { min-height: var(--ds-icon-target); }
 .checkbox { width: var(--ds-icon-control); height: var(--ds-icon-control); border: thin solid var(--ds-field-border); border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--ink); background: var(--field); padding: 0; }
-.checkbox[data-state=checked] { background: var(--primary-fill); border-color: var(--selected-border); }
+.checkbox[data-state=checked] { background: var(--checked-fill); color: var(--checked-text); border-color: var(--checked-fill); }
 .checkbox svg { display: block; font-size: var(--ds-icon-inline); }
 .check label { cursor: pointer; }
 @media (max-width: 44em) {

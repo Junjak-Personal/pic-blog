@@ -211,12 +211,10 @@ select:focus-visible {
   cursor: pointer;
 }
 .btn:disabled { opacity: 0.45; cursor: default; }
-/* 채우는 면은 어둡고 글자는 --ink 다 — 이유는 tokens.css 의 --primary-fill 주석 참고 */
-.btn.primary { background: var(--primary-fill); color: var(--ink); }
-/* 어두운 면이라 눌린 티가 옅다. 색을 하나 더 만들지 않고 밝기로만 올린다 */
+.btn.primary { background: var(--primary-fill); color: var(--primary-text); font-weight: 600; }
 .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn.ghost, .btn.outline { border-color: var(--border-control); background: var(--surface-hover); color: var(--mid); }
-.btn.ghost:hover:not(:disabled), .btn.outline:hover:not(:disabled) { border-color: var(--border-hover); background: var(--selected); color: var(--ink); }
+.btn.ghost:hover:not(:disabled), .btn.outline:hover:not(:disabled, [aria-pressed=true]) { border-color: var(--border-hover); background: var(--selected); color: var(--ink); }
 /* 크게 — 빈 화면 한가운데의 「사진 선택」처럼 그 화면의 유일한 행동일 때 */
 .btn.big { min-height: 44px; padding: 12px 20px; font-size: var(--fs-sm); }
 /* 판 바닥에 서는 버튼 — 둘이 나란히 서므로 글자를 가운데로 두고 손가락 타깃을 갖는다.
@@ -224,7 +222,7 @@ select:focus-visible {
       스타일(padding 22px · 바탕 --s1)을 그대로 먹는다. 실제로 한 번 그렇게 깨졌다. */
 .btn.foot { min-height: 44px; padding: 0 15px; font-size: var(--fs-sm); }
 /* 「확인」과 「삭제」는 되돌리기 어려운 쪽이라 취소보다 무겁게 */
-.btn.foot.primary, .btn.danger { font-weight: 600; }
+.btn.danger { font-weight: 600; }
 /* --danger 는 어두운 바탕 «위의 글자»용 밝은 빨강이다 — 채우는 면은 tokens.css 참고 */
 .btn.danger { background: var(--danger-fill); color: var(--ink); }
 
@@ -255,7 +253,7 @@ select:focus-visible {
 .input.title { font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 600; letter-spacing: -0.02em; }
 /* 기타 정보의 촘촘한 줄 — 한 줄에 품목·금액·화폐·✕ 넷이 선다 */
 .input.small { min-height: var(--field-h-sm); padding: 0 10px; font-size: var(--fs-sm); }
-.input::placeholder { color: var(--faint); }
+input::placeholder, textarea::placeholder { color: var(--faint); opacity: 1; }
 
 /* 데이터 텍스트 — 좌표 · 시각 · 거리 · 파일명 */
 .mono {

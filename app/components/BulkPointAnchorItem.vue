@@ -11,5 +11,4 @@ defineEmits<{ select: [] }>()
     모두 대표 사진 위치로
     <span class="ovf-state">{{ count ? `${count}곳` : '적용됨' }}</span>
   </DropdownMenuItem>
-  <div class="ovf-sep" />
 </template>

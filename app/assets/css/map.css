@@ -86,7 +86,7 @@
   background-color: rgb(var(--marker-rgb));
 }
 
-/* 활성 — 1.15× · #E8EBE9 배경 · #040408 텍스트 */
+/* 활성 마커는 크기를 키우고 명암을 반전한다. */
 .map-marker.on { z-index: 80; }
 .map-marker.on .body {
   background: var(--ink);

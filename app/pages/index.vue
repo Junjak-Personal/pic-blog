@@ -103,7 +103,6 @@ useHead({
           <BrandMark class="mark" />
         </button>
         <h1 class="wordmark">pic<span class="dot">·</span>blog</h1>
-        <span class="mono kicker">travel log</span>
       </div>
       <div class="right">
         <span v-if="posts.length" class="mono totals">
@@ -182,7 +181,6 @@ useHead({
           </div>
           <div class="foot">
             <span class="range">
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2l0 -12" /><path d="M16 3l0 4" /><path d="M8 3l0 4" /><path d="M4 11l16 0" /></svg>
               <span class="mono">{{ post.started_at ? formatRange(post.started_at, post.ended_at) : '기간 없음' }}</span>
             </span>
             <span class="stats">
@@ -240,7 +238,6 @@ useHead({
   color: var(--ink);
 }
 .wordmark .dot { color: var(--deep); }
-.kicker { font-size: var(--fs-2xs); letter-spacing: 0.16em; text-transform: uppercase; color: var(--deep); }
 
 .right { display: flex; align-items: center; gap: 22px; }
 .totals { font-size: var(--fs-xs); color: var(--deep); }
@@ -269,17 +266,18 @@ useHead({
 .card {
   display: flex;
   flex-direction: column;
-  background: var(--s2);
-  border: 1px solid rgb(var(--mid-rgb) / 0.13);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+  min-width: 0;
   color: inherit;
-  transition: border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
-.card:hover { border-color: rgb(var(--acc-rgb) / 0.45); transform: translateY(-2px); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover img { transition: transform var(--duration-enter) var(--ease-out); }
+  .card:hover .cover img { transform: scale(1.025); }
+}
 
 .cover {
   height: 196px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   flex: none;
   position: relative;
   background: var(--field);
@@ -301,7 +299,8 @@ useHead({
   display: flex;
   align-items: center;
   gap: 5px;
-  background: rgb(var(--s0-rgb) / 0.82);
+  background: var(--photo-label);
+  border-radius: var(--radius-sm);
   border: 1px solid rgb(var(--mid-rgb) / 0.18);
   padding: 3px 7px;
   font-size: var(--fs-micro);
@@ -309,7 +308,7 @@ useHead({
   color: var(--mid);
 }
 
-.body { padding: 16px 18px 14px; display: flex; flex-direction: column; gap: 7px; }
+.body { padding: var(--topbar-gap) 0 var(--radius); display: flex; flex-direction: column; gap: 7px; }
 
 /*
  * 자리표시 카드 — 실제 카드(.card)의 상자를 그대로 쓰고 내용만 띠로 바꾼다.
@@ -317,12 +316,13 @@ useHead({
  * .sk 의 배경색·훑기 그라디언트를 통째로 덮어 투명해진다 — 실제로 안 보였다.
  */
 .sk-card { pointer-events: none; }
-.sk-cover { height: 196px; border-radius: 0; }
+.sk-cover { height: 196px; border-radius: var(--radius-lg); }
 .line { display: block; height: 11px; border-radius: var(--radius-sm); }
 .line.lg { height: 20px; width: 64%; }
 .line.sm { height: 9px; width: 32%; }
 .title {
   font-size: var(--fs-display);
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.18;
   color: var(--ink);
@@ -340,7 +340,6 @@ useHead({
   font-size: var(--fs-lg);
   line-height: 1.6;
   color: var(--mid);
-  opacity: 0.82;
   text-wrap: pretty;
 }
 
@@ -351,8 +350,7 @@ useHead({
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 18px;
-  border-top: 1px solid rgb(var(--mid-rgb) / 0.1);
+  padding-bottom: var(--topbar-gap);
 }
 .range { display: flex; align-items: center; gap: 6px; color: var(--faint); white-space: nowrap; }
 .stats { display: flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
@@ -392,7 +390,6 @@ useHead({
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .kicker { display: none; }
   /* 지도가 이 화면의 주인공이다. 카드가 커서 지도가 눌려 보인다는 지적을 받아 띠를 키웠다 */
   .map-strip { height: 246px; }
 
@@ -407,10 +404,9 @@ useHead({
     grid-template-columns: 64px minmax(0, 1fr);
     column-gap: 10px;
     row-gap: 2px;
-    padding: 12px;
+    padding-block: var(--radius-sm);
     align-items: center;
   }
-  .card:hover { transform: none; }
   .cover { grid-row: 1 / 3; width: 64px; height: 48px; border-radius: var(--radius-sm); overflow: hidden; }
   /* 64px 칸에 상자를 두르면 커버가 안 보인다 — 글자만 남긴다 */
   .private { right: 2px; top: 2px; gap: 0; padding: 1px 3px; font-size: var(--fs-micro); letter-spacing: 0; }
@@ -425,17 +421,15 @@ useHead({
     grid-column: 2;
     margin-top: 0;
     padding: 0;
-    border-top: 0;
     justify-content: flex-start;
     gap: 5px;
     min-width: 0;
   }
-  .range svg { display: none; }
   .range .mono, .stat { font-size: var(--fs-xs); }
   .stat.extra { display: none; }
 
   /* 자리표시는 실제 행과 같은 상자를 쓴다 — 도착했을 때 레이아웃이 튀지 않게 */
-  .sk-cover { width: 64px; height: 48px; border-radius: var(--radius-sm); }
+  .sk-cover { grid-row: 1 / 3; width: 64px; height: 48px; border-radius: var(--radius-sm); }
   .line.lg { height: 15px; }
 }
 </style>

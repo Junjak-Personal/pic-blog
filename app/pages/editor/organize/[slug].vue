@@ -179,8 +179,8 @@ async function action(kind: 'apply' | 'undo' | 'cancel') {
       <template v-else>
         <h2>{{ post.title }}</h2>
         <div class="mode-options" role="group" aria-label="AI 작업 선택">
-          <button class="btn" :class="{ primary: mode === 'organize' }" :aria-pressed="mode === 'organize'" :disabled="busy || pending" data-testid="photo-ai-mode-organize" @click="changeMode('organize')">사진 묶기</button>
-          <button class="btn" :class="{ primary: mode === 'enrich' }" :aria-pressed="mode === 'enrich'" :disabled="busy || pending" data-testid="photo-ai-mode-enrich" @click="changeMode('enrich')">사진 기록 보강</button>
+          <button class="btn" :aria-pressed="mode === 'organize'" :disabled="busy || pending" data-testid="photo-ai-mode-organize" @click="changeMode('organize')">사진 묶기</button>
+          <button class="btn" :aria-pressed="mode === 'enrich'" :disabled="busy || pending" data-testid="photo-ai-mode-enrich" @click="changeMode('enrich')">사진 기록 보강</button>
         </div>
         <p v-if="mode === 'enrich'">포인트 구성과 제목을 유지하면서 대표 사진과 짧은 설명을 제안합니다.</p>
         <p v-else>장소·촬영 시각·추가 맥락으로 사진을 묶고 포인트 제목을 제안합니다.</p>
@@ -279,8 +279,8 @@ textarea { width: 100%; background: var(--field); color: var(--ink); border: thi
 .enrichment { display: grid; gap: var(--topbar-gap); }
 .body-preview { white-space: pre-wrap; }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--topbar-gap); }
-.btn { border: thin solid var(--border-control); background: var(--s2); }
-.btn.primary { background: var(--primary-fill); }
+.btn:not(.primary) { border: thin solid var(--border-control); background: var(--s2); }
+.btn[aria-pressed=true] { background: var(--selected); border-color: var(--selected-border); font-weight: 600; }
 .thumbnails { display: flex; flex-wrap: wrap; gap: var(--topbar-gap); }
 .thumbnails img { width: var(--tile-w); height: var(--tile-img-h); object-fit: cover; border-radius: var(--radius-sm); }
 [role='alert'] { color: var(--danger); }

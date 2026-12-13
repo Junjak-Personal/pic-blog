@@ -46,9 +46,8 @@ const dismissed = ref(false)
   padding: 0 13px;
   border: 0;
   border-radius: 999px;
-  /* base.css 의 .btn.primary 와 같은 처방 — tokens.css 의 --primary-fill 주석 참고 */
   background: var(--primary-fill);
-  color: var(--ink);
+  color: var(--primary-text);
   font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;

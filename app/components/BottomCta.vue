@@ -91,6 +91,7 @@ onMounted(() => {
      *    가장 큰 버튼이므로 셋 다 같은 크기로 간다.
      */
     font-size: var(--fs-xl);
+    font-weight: 600;
   }
 }
 </style>

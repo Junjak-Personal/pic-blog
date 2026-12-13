@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { Icon } from '@iconify/vue'
+import wallet from '@iconify-icons/material-symbols/account-balance-wallet-outline'
+import organize from '@iconify-icons/material-symbols/auto-fix-high'
 import AppDialog from '~/components/AppDialog.vue'
 import AppBack from '~/components/AppBack.vue'
 import ErrorNote from '~/components/ErrorNote.vue'
@@ -234,6 +237,7 @@ const changes = computed(() => {
   }
   return n
 })
+const aiBlocked = computed(() => changes.value > 0 || saving.value || reclustering.value)
 
 hydrate()
 
@@ -1050,7 +1054,6 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
                 공개 화면 보기
               </NuxtLink>
             </DropdownMenuItem>
-            <div class="ovf-sep" />
             <DropdownMenuItem class="ovf-item danger" :disabled="deleting" @select="removePost">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3h6v3" /></svg>
               기록 삭제
@@ -1084,13 +1087,25 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
           </button>
         </h1>
         <OverflowMenu label="기록 메뉴" testid="editor-menu-narrow">
+          <template v-if="step === 'points'">
+            <DropdownMenuItem as-child class="ovf-item">
+              <NuxtLink :to="`/editor/ledger/${slug}`" data-testid="editor-ledger-menu">
+                <Icon :icon="wallet" aria-hidden="true" />
+                여행 가계부
+              </NuxtLink>
+            </DropdownMenuItem>
+            <DropdownMenuItem class="ovf-item ai-menu" data-testid="editor-ai-menu" :disabled="aiBlocked" @select="navigateTo(`/editor/organize/${slug}`)">
+              <Icon :icon="organize" aria-hidden="true" />
+              AI로 포인트 정리
+              <span v-if="changes" class="ovf-state">저장 후 가능</span>
+            </DropdownMenuItem>
+          </template>
           <BulkPointAnchorItem v-if="step === 'points'" :count="coverAnchorCount" :disabled="saving || reclustering" @select="setAllCoverAnchors" />
           <DropdownMenuItem class="ovf-item" :disabled="!changes" @select="revert">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 -4l4 -4" /><path d="M5 10h11a4 4 0 1 1 0 8h-1" /></svg>
             변경 취소
             <span class="ovf-state">{{ changes ? `${changes}건` : '없음' }}</span>
           </DropdownMenuItem>
-          <div class="ovf-sep" />
           <!-- 「기록 목록」은 없다 — 왼쪽 ← 가 같은 곳으로 간다 -->
           <DropdownMenuItem as-child class="ovf-item">
             <NuxtLink :to="`/p/${slug}`">
@@ -1098,7 +1113,6 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
               공개 화면 보기
             </NuxtLink>
           </DropdownMenuItem>
-          <div class="ovf-sep" />
           <DropdownMenuItem class="ovf-item danger" :disabled="deleting" @select="removePost">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16" /><path d="M10 11v6" /><path d="M14 11v6" /><path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12" /><path d="M9 7v-3h6v3" /></svg>
             기록 삭제
@@ -1133,6 +1147,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
         <button
           type="button"
           class="stepbtn mono"
+          data-testid="editor-step-basic"
           :class="{ on: step === 'basic' }"
           :aria-current="step === 'basic' ? 'step' : undefined"
           @click="step = 'basic'"
@@ -1143,6 +1158,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
         <button
           type="button"
           class="stepbtn mono"
+          data-testid="editor-step-points"
           :class="{ on: step === 'points' }"
           :aria-current="step === 'points' ? 'step' : undefined"
           @click="step = 'points'"
@@ -1153,6 +1169,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
         <button
           type="button"
           class="stepbtn mono"
+          data-testid="editor-step-notes"
           :class="{ on: step === 'notes' }"
           :aria-current="step === 'notes' ? 'step' : undefined"
           @click="step = 'notes'"
@@ -1181,7 +1198,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
         <div class="ai-entry">
           <NuxtLink class="btn outline" :to="`/editor/ledger/${slug}`" data-testid="editor-ledger-open">여행 가계부</NuxtLink>
           <span v-if="changes > 0" class="mono">AI 정리 전에 변경 내용을 저장해 주세요.</span>
-          <button type="button" class="btn outline" data-testid="editor-ai-open" :disabled="changes > 0 || saving || reclustering" @click="navigateTo(`/editor/organize/${slug}`)">AI로 포인트 정리</button>
+          <button type="button" class="btn outline" data-testid="editor-ai-open" :disabled="aiBlocked" @click="navigateTo(`/editor/organize/${slug}`)">AI로 포인트 정리</button>
         </div>
         <!-- 상한을 넘겼거나 이미 있는 사진을 골랐을 때 — 조치가 따라붙는 줄이라 따로 띄운다 -->
         <p v-if="pointAddNotice" class="mono notice boxed">{{ pointAddNotice }}</p>
@@ -1282,7 +1299,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
                     사진을 넣고 빼는 것도, 순서를 바꾸는 것도 2단계 몫이다.
                     「기본」과 「대표」를 나누지 않는다 — 보는 사람에게는 둘 다 그냥 대표 사진이다.
                   -->
-                  <PhotoTile :photo="ph" :num="i + 1" :rep="ph.id === activeThumbId" :cover="ph.id === coverId" />
+                  <PhotoTile :photo="ph" :num="i + 1" :rep="ph.id === activeThumbId" :cover="ph.id === coverId" :selected="thumbPicking && ph.id === activeThumbId" />
                 </button>
               </div>
               <!-- 대표 지정은 사진 «아래»에 둔다. 2단계의 「커버 지정」과 같은 모드다. -->
@@ -1938,7 +1955,7 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
   color: var(--mid);
   cursor: pointer;
 }
-.minibtn:hover:not(:disabled) { background: rgb(var(--acc-rgb) / 0.1); }
+.minibtn:hover:not(:disabled, .armed) { background: rgb(var(--acc-rgb) / 0.1); }
 /* 고르는 중 — 2단계 「커버 지정」(.addbtn.armed)과 같은 강조다. 없으면 모드가 켜진 것이 안 보인다. */
 .minibtn.armed { background: var(--acc); border-color: var(--acc); color: var(--s0); }
 .minibtn:disabled { opacity: 0.45; cursor: default; }
@@ -1998,9 +2015,30 @@ function onBeforeUnload(e: BeforeUnloadEvent) {
   }
   .topbar { height: calc(var(--topbar-h-sm) + var(--top-inset)); gap: 0; padding: var(--top-inset) var(--topbar-x-sm) 0; }
 
-  .steps { padding: 8px 14px; gap: 6px; }
-  .stepbtn { flex: 1; justify-content: center; min-height: 44px; padding: 0 8px; }
-
+  .ai-entry, .sdot { display: none; }
+  .ai-menu[data-disabled] { opacity: 1; color: var(--faint); }
+  .ai-menu[data-disabled] .ovf-state { color: var(--mid); }
+  .steps { padding: 0 var(--topbar-x-sm); gap: 0; border-bottom: 0; }
+  .stepbtn {
+    flex: 1;
+    justify-content: center;
+    min-height: var(--field-h);
+    padding: 0;
+    border: 0;
+    border-bottom: thin solid var(--hair);
+    border-radius: 0;
+    background: var(--s1);
+    font-size: var(--fs-md);
+    letter-spacing: normal;
+    color: var(--mid);
+  }
+  .stepbtn.on {
+    border-color: var(--ink);
+    box-shadow: inset 0 -0.1em var(--ink);
+    background: var(--s1);
+    color: var(--ink);
+    font-weight: 600;
+  }
 
   /* 보드는 좌우 여백만 줄인다 — 세로 스크롤은 보드가 스스로 갖는다 */
   .boardpane { padding: 10px 12px calc(var(--cta-h) + env(safe-area-inset-bottom)); }
